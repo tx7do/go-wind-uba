@@ -1,7 +1,0 @@
-config:
-  type: "etcd"
-
-  consul:
-    scheme: "http"
-    address: "localhost:8500"
-    key: "go-wind-uba/core/service"
