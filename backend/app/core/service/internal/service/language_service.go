@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -53,6 +53,34 @@ func (s *LanguageService) List(ctx context.Context, req *paginationV1.PagingRequ
 	}
 
 	return resp, nil
+}
+
+func (s *LanguageService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*dictV1.CountLanguageResponse, error) {
+	resp, err := s.languageRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dictV1.CountLanguageResponse{
+		Count: resp.GetTotal(),
+	}, nil
+}
+
+func (s *LanguageService) BatchCreate(ctx context.Context, req *dictV1.BatchCreateLanguagesRequest) (*emptypb.Empty, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, dictV1.ErrorBadRequest("invalid parameter")
+	}
+
+	for _, item := range req.GetItems() {
+		if item == nil {
+			continue
+		}
+		if err := s.languageRepo.Create(ctx, &dictV1.CreateLanguageRequest{Data: item}); err != nil {
+			return nil, err
+		}
+	}
+
+	return &emptypb.Empty{}, nil
 }
 
 func (s *LanguageService) Get(ctx context.Context, req *dictV1.GetLanguageRequest) (*dictV1.Language, error) {

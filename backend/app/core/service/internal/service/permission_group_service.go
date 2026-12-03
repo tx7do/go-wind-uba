@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -51,6 +51,17 @@ func (s *PermissionGroupService) init() {
 
 func (s *PermissionGroupService) List(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.ListPermissionGroupResponse, error) {
 	return s.permissionGroupRepo.List(ctx, req, true)
+}
+
+func (s *PermissionGroupService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.CountPermissionGroupResponse, error) {
+	resp, err := s.permissionGroupRepo.List(ctx, req, false)
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.CountPermissionGroupResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *PermissionGroupService) Get(ctx context.Context, req *permissionV1.GetPermissionGroupRequest) (*permissionV1.PermissionGroup, error) {

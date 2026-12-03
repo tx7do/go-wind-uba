@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -33,6 +33,17 @@ func NewDictEntryService(
 
 func (s *DictEntryService) List(ctx context.Context, req *paginationV1.PagingRequest) (*dictV1.ListDictEntryResponse, error) {
 	return s.dictEntryRepo.List(ctx, req)
+}
+
+func (s *DictEntryService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*dictV1.CountDictEntryResponse, error) {
+	resp, err := s.dictEntryRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dictV1.CountDictEntryResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *DictEntryService) Create(ctx context.Context, req *dictV1.CreateDictEntryRequest) (*emptypb.Empty, error) {

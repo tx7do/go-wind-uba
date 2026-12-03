@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"strconv"
 
-	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -50,6 +50,17 @@ func (s *RiskEventService) List(ctx context.Context, req *paginationV1.PagingReq
 	} else {
 		return s.riskEventDorisRepo.List(ctx, req)
 	}
+}
+
+func (s *RiskEventService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*ubaV1.CountRiskEventResponse, error) {
+	resp, err := s.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ubaV1.CountRiskEventResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *RiskEventService) Get(ctx context.Context, req *ubaV1.GetRiskEventRequest) (*ubaV1.RiskEvent, error) {

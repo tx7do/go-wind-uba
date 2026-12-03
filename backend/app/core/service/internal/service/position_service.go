@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/aggregator"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
@@ -138,6 +138,22 @@ func (s *PositionService) Create(ctx context.Context, req *identityV1.CreatePosi
 	}
 
 	return &emptypb.Empty{}, nil
+}
+
+// BatchCreate 批量创建职位
+func (s *PositionService) BatchCreate(ctx context.Context, req *identityV1.BatchCreatePositionsRequest) (*identityV1.BatchCreatePositionsResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	ids, err := s.positionRepo.BatchCreate(ctx, req.GetItems())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.BatchCreatePositionsResponse{
+		CreatedIds: ids,
+	}, nil
 }
 
 func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePositionRequest) (*emptypb.Empty, error) {

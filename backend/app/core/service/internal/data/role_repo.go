@@ -2,10 +2,10 @@ package data
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -127,6 +127,30 @@ func (r *RoleRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (
 	}
 
 	return count, nil
+}
+
+// BeginTx 开启事务
+func (r *RoleRepo) BeginTx(ctx context.Context) (tx *ent.Tx, cleanup func(), err error) {
+	tx, err = r.entClient.Client().Tx(ctx)
+	if err != nil {
+		r.log.Errorf("start transaction failed: %s", err.Error())
+		return nil, nil, permissionV1.ErrorInternalServerError("start transaction failed")
+	}
+
+	cleanup = func() {
+		if err != nil {
+			if rollbackErr := tx.Rollback(); rollbackErr != nil {
+				r.log.Errorf("transaction rollback failed: %s", rollbackErr.Error())
+			}
+			return
+		}
+		if commitErr := tx.Commit(); commitErr != nil {
+			r.log.Errorf("transaction commit failed: %s", commitErr.Error())
+			err = permissionV1.ErrorInternalServerError("transaction commit failed")
+		}
+	}
+
+	return tx, cleanup, nil
 }
 
 // IsExist 判断角色是否存在

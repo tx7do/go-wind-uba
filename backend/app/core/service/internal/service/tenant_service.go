@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/aggregator"
 	"github.com/tx7do/go-utils/trans"
@@ -149,6 +149,49 @@ func (s *TenantService) Create(ctx context.Context, req *identityV1.CreateTenant
 	}
 
 	return tenant, nil
+}
+
+// BatchCreate 批量创建租户
+func (s *TenantService) BatchCreate(ctx context.Context, req *identityV1.BatchCreateTenantsRequest) (*identityV1.BatchCreateTenantsResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	createdIDs := make([]int64, 0, len(req.GetItems()))
+	for _, item := range req.GetItems() {
+		if item == nil {
+			continue
+		}
+
+		tenant, err := s.Create(ctx, &identityV1.CreateTenantRequest{Data: item})
+		if err != nil {
+			return nil, err
+		}
+		createdIDs = append(createdIDs, tenant.GetId())
+	}
+
+	return &identityV1.BatchCreateTenantsResponse{
+		CreatedIds: createdIDs,
+	}, nil
+}
+
+// AssignTenantAdmin 指定租户管理员
+func (s *TenantService) AssignTenantAdmin(ctx context.Context, req *identityV1.AssignTenantAdminRequest) (*emptypb.Empty, error) {
+	if req == nil || req.GetTenantId() == 0 || req.GetUserId() == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	tx, cleanup, err := s.tenantRepo.BeginTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+
+	if err = s.tenantRepo.AssignTenantAdmin(ctx, tx, req.GetTenantId(), req.GetUserId()); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
 }
 
 func (s *TenantService) Update(ctx context.Context, req *identityV1.UpdateTenantRequest) (*emptypb.Empty, error) {

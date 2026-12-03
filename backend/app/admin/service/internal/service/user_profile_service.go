@@ -2,16 +2,22 @@ package service
 
 import (
 	"context"
-
+	"encoding/base64"
+	"fmt"
 	"github.com/go-kratos/kratos/v2/log"
+	"net/http"
+	"strings"
+
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	adminV1 "go-wind-uba/api/gen/go/admin/service/v1"
 	authenticationV1 "go-wind-uba/api/gen/go/authentication/service/v1"
 	identityV1 "go-wind-uba/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-uba/api/gen/go/permission/service/v1"
+	storageV1 "go-wind-uba/api/gen/go/storage/service/v1"
 
 	"go-wind-uba/pkg/middleware/auth"
 )
@@ -31,6 +37,8 @@ type UserProfileService struct {
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient
 
 	authenticationServiceClient authenticationV1.AuthenticationServiceClient
+
+	fileTransferService *FileTransferService
 }
 
 func NewUserProfileService(
@@ -42,6 +50,7 @@ func NewUserProfileService(
 	roleServiceClient permissionV1.RoleServiceClient,
 	userCredentialServiceClient authenticationV1.UserCredentialServiceClient,
 	authenticationServiceClient authenticationV1.AuthenticationServiceClient,
+	fileTransferService *FileTransferService,
 ) *UserProfileService {
 	return &UserProfileService{
 		log:                         ctx.NewLoggerHelper("user-profile/service/admin-service"),
@@ -52,6 +61,7 @@ func NewUserProfileService(
 		roleServiceClient:           roleServiceClient,
 		userCredentialServiceClient: userCredentialServiceClient,
 		authenticationServiceClient: authenticationServiceClient,
+		fileTransferService:         fileTransferService,
 	}
 }
 
@@ -117,4 +127,225 @@ func (s *UserProfileService) ChangePassword(ctx context.Context, req *identityV1
 	}
 
 	return &emptypb.Empty{}, nil
+}
+
+// UploadAvatar 上传/设置头像。支持外部 URL 或 Base64 图片（落 MinIO 后写回用户头像）。
+func (s *UserProfileService) UploadAvatar(ctx context.Context, req *identityV1.UploadAvatarRequest) (*identityV1.UploadAvatarResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	var avatarURL string
+
+	switch {
+	case req.GetImageUrl() != "":
+		avatarURL = req.GetImageUrl()
+
+	case req.GetImageBase64() != "":
+		imageData, mimeType, derr := decodeImageBase64(req.GetImageBase64())
+		if derr != nil || len(imageData) == 0 {
+			return nil, adminV1.ErrorBadRequest("invalid image data")
+		}
+		if mimeType == "" {
+			mimeType = http.DetectContentType(imageData)
+		}
+		if !strings.HasPrefix(mimeType, "image/") {
+			return nil, adminV1.ErrorBadRequest("avatar must be an image")
+		}
+
+		uploadResp, uerr := s.fileTransferService.UploadFile(ctx, &storageV1.UploadFileRequest{
+			StorageObject: &storageV1.StorageObject{
+				FileDirectory: trans.Ptr(fmt.Sprintf("user/%d/avatar", operator.GetUserId())),
+			},
+			Source:         &storageV1.UploadFileRequest_File{File: imageData},
+			SourceFileName: trans.Ptr("avatar" + imageFileExtension(mimeType)),
+			Mime:           trans.Ptr(mimeType),
+			Size:           trans.Ptr(int64(len(imageData))),
+			TenantId:       operator.TenantId,
+			UserId:         trans.Ptr(operator.GetUserId()),
+		})
+		if uerr != nil {
+			return nil, uerr
+		}
+		avatarURL = uploadResp.GetObjectName()
+		if avatarURL == "" {
+			return nil, adminV1.ErrorInternalServerError("upload avatar failed")
+		}
+
+	default:
+		return nil, adminV1.ErrorBadRequest("image_url or image_base64 is required")
+	}
+
+	if err = s.updateAvatar(ctx, operator.GetUserId(), avatarURL); err != nil {
+		return nil, err
+	}
+
+	return &identityV1.UploadAvatarResponse{Url: avatarURL}, nil
+}
+
+// DeleteAvatar 清空头像
+func (s *UserProfileService) DeleteAvatar(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = s.updateAvatar(ctx, operator.GetUserId(), ""); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// BindContact 绑定手机号/邮箱。
+// 注：短信/邮件验证码的下发与会话校验链路尚未接入，此处只更新账号联系方式；
+// 请求中的验证码在验证码服务落地后再补充校验。
+func (s *UserProfileService) BindContact(ctx context.Context, req *identityV1.BindContactRequest) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	data := &identityV1.User{
+		Id:        trans.Ptr(operator.GetUserId()),
+		UpdatedBy: trans.Ptr(operator.GetUserId()),
+	}
+	var paths []string
+
+	switch contact := req.GetContact().(type) {
+	case *identityV1.BindContactRequest_Phone:
+		phone := contact.Phone.GetPhone()
+		if phone == "" {
+			return nil, adminV1.ErrorBadRequest("phone is required")
+		}
+		data.Mobile = trans.Ptr(phone)
+		paths = []string{"id", "mobile", "updated_by"}
+
+	case *identityV1.BindContactRequest_Email:
+		email := contact.Email.GetEmail()
+		if email == "" {
+			return nil, adminV1.ErrorBadRequest("email is required")
+		}
+		data.Email = trans.Ptr(email)
+		paths = []string{"id", "email", "updated_by"}
+
+	default:
+		return nil, adminV1.ErrorBadRequest("invalid contact")
+	}
+
+	if _, err = s.userServiceClient.Update(ctx, &identityV1.UpdateUserRequest{
+		Id:         operator.GetUserId(),
+		Data:       data,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+	}); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// VerifyContact 校验联系方式是否已绑定到当前账号。
+// 注：验证码下发/存储链路尚未接入，当前按"与账号已绑定联系方式一致"判定。
+func (s *UserProfileService) VerifyContact(ctx context.Context, req *identityV1.VerifyContactRequest) (*emptypb.Empty, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req == nil {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	user, err := s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
+		QueryBy: &identityV1.GetUserRequest_Id{Id: operator.GetUserId()},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	switch contact := req.GetContact().(type) {
+	case *identityV1.VerifyContactRequest_Phone:
+		if contact.Phone.GetPhone() == "" {
+			return nil, adminV1.ErrorBadRequest("phone is required")
+		}
+		if contact.Phone.GetPhone() != user.GetMobile() {
+			return nil, adminV1.ErrorBadRequest("phone does not match the bound contact")
+		}
+
+	case *identityV1.VerifyContactRequest_Email:
+		if contact.Email.GetEmail() == "" {
+			return nil, adminV1.ErrorBadRequest("email is required")
+		}
+		if contact.Email.GetEmail() != user.GetEmail() {
+			return nil, adminV1.ErrorBadRequest("email does not match the bound contact")
+		}
+
+	default:
+		return nil, adminV1.ErrorBadRequest("invalid contact")
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// updateAvatar 更新当前用户头像字段
+func (s *UserProfileService) updateAvatar(ctx context.Context, userID int64, avatar string) error {
+	_, err := s.userServiceClient.Update(ctx, &identityV1.UpdateUserRequest{
+		Id: userID,
+		Data: &identityV1.User{
+			Id:        trans.Ptr(userID),
+			Avatar:    trans.Ptr(avatar),
+			UpdatedBy: trans.Ptr(userID),
+		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"id", "avatar", "updated_by"}},
+	})
+	return err
+}
+
+// decodeImageBase64 解析纯 Base64 或 data URI 形式的图片
+func decodeImageBase64(raw string) ([]byte, string, error) {
+	mimeType := ""
+	payload := raw
+
+	if strings.HasPrefix(raw, "data:") {
+		parts := strings.SplitN(raw, ",", 2)
+		if len(parts) != 2 {
+			return nil, "", fmt.Errorf("invalid data uri")
+		}
+		header := strings.TrimPrefix(parts[0], "data:")
+		mimeType = strings.Split(header, ";")[0]
+		payload = parts[1]
+	}
+
+	data, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		// 兼容 URL-safe Base64
+		if data, err = base64.RawURLEncoding.DecodeString(payload); err != nil {
+			return nil, "", err
+		}
+	}
+
+	return data, mimeType, nil
+}
+
+func imageFileExtension(mimeType string) string {
+	switch mimeType {
+	case "image/png":
+		return ".png"
+	case "image/jpeg", "image/jpg":
+		return ".jpg"
+	case "image/gif":
+		return ".gif"
+	case "image/webp":
+		return ".webp"
+	case "image/svg+xml":
+		return ".svg"
+	default:
+		return ".img"
+	}
 }

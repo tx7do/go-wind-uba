@@ -135,7 +135,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	// ═══════════════════════ 三、服务层(internal/service) ═══════════════════════
 
 	userService := service.NewUserService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient)
-	userProfileService := service.NewUserProfileService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient, authenticationServiceClient)
+	fileTransferService := service.NewFileTransferService(ctx, minIOClient, fileServiceClient)
+	userProfileService := service.NewUserProfileService(ctx, userServiceClient, tenantServiceClient, orgUnitServiceClient, positionServiceClient, roleServiceClient, userCredentialServiceClient, authenticationServiceClient, fileTransferService)
 	roleService := service.NewRoleService(ctx, roleServiceClient, tenantServiceClient)
 	tenantService := service.NewTenantService(ctx, userServiceClient, userCredentialServiceClient, tenantServiceClient, roleServiceClient)
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitServiceClient, userServiceClient)
@@ -152,7 +153,6 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	dictEntryService := service.NewDictEntryService(ctx, dictEntryServiceClient)
 	languageService := service.NewLanguageService(ctx, languageServiceClient)
 	fileService := service.NewFileService(ctx, fileServiceClient)
-	fileTransferService := service.NewFileTransferService(ctx, minIOClient, fileServiceClient)
 	internalMessageService := service.NewInternalMessageService(ctx, internalMessageServiceClient, internalMessageCategoryServiceClient, internalMessageRecipientServiceClient, authenticationServiceClient, userServiceClient, sseServer)
 	internalMessageCategoryService := service.NewInternalMessageCategoryService(ctx, internalMessageCategoryServiceClient)
 	internalMessageRecipientService := service.NewInternalMessageRecipientService(ctx, internalMessageServiceClient, internalMessageRecipientServiceClient)

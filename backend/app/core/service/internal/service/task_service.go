@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	"github.com/hibiken/asynq"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/trans"
@@ -69,6 +69,17 @@ func (s *TaskService) RegisterTaskScheduler(taskScheduler TaskScheduler) {
 
 func (s *TaskService) List(ctx context.Context, req *paginationV1.PagingRequest) (*taskV1.ListTaskResponse, error) {
 	return s.taskRepo.List(ctx, req)
+}
+
+func (s *TaskService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*taskV1.CountTaskResponse, error) {
+	resp, err := s.taskRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &taskV1.CountTaskResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *TaskService) Get(ctx context.Context, req *taskV1.GetTaskRequest) (*taskV1.Task, error) {

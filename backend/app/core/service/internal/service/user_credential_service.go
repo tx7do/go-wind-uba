@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -33,6 +33,17 @@ func NewUserCredentialService(
 
 func (s *UserCredentialService) List(ctx context.Context, req *paginationV1.PagingRequest) (*authenticationV1.ListUserCredentialResponse, error) {
 	return s.userCredentialsRepo.List(ctx, req)
+}
+
+func (s *UserCredentialService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*authenticationV1.CountUserCredentialResponse, error) {
+	resp, err := s.userCredentialsRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &authenticationV1.CountUserCredentialResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *UserCredentialService) Get(ctx context.Context, req *authenticationV1.GetUserCredentialRequest) (*authenticationV1.UserCredential, error) {

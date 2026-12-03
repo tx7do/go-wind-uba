@@ -2,11 +2,11 @@ package data
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"sort"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -293,6 +293,81 @@ func (r *OrgUnitRepo) Create(ctx context.Context, req *identityV1.CreateOrgUnitR
 	}
 
 	return nil
+}
+
+// BatchCreate 批量创建组织单元，返回创建成功的ID列表
+func (r *OrgUnitRepo) BatchCreate(ctx context.Context, items []*identityV1.OrgUnit) ([]int64, error) {
+	if len(items) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	tx, err := r.entClient.Client().Tx(ctx)
+	if err != nil {
+		r.log.Errorf("start transaction failed: %s", err.Error())
+		return nil, identityV1.ErrorInternalServerError("start transaction failed")
+	}
+
+	ids := make([]int64, 0, len(items))
+	for _, data := range items {
+		if data == nil {
+			continue
+		}
+
+		builder := tx.OrgUnit.Create().
+			SetNillableTenantID(data.TenantId).
+			SetName(data.GetName()).
+			SetNillableCode(data.Code).
+			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
+			SetNillableType(r.typeConverter.ToEntity(data.Type)).
+			SetNillablePath(data.Path).
+			SetNillableParentID(data.ParentId).
+			SetNillableSortOrder(data.SortOrder).
+			SetNillableLeaderID(data.LeaderId).
+			SetNillableDescription(data.Description).
+			SetNillableRemark(data.Remark).
+			SetNillableExternalID(data.ExternalId).
+			SetNillableIsLegalEntity(data.IsLegalEntity).
+			SetNillableRegistrationNumber(data.RegistrationNumber).
+			SetNillableTaxID(data.TaxId).
+			SetNillableLegalEntityOrgID(data.LegalEntityOrgId).
+			SetNillableAddress(data.Address).
+			SetNillablePhone(data.Phone).
+			SetNillableEmail(data.Email).
+			SetNillableTimezone(data.Timezone).
+			SetNillableCountry(data.Country).
+			SetNillableLatitude(data.Latitude).
+			SetNillableLongitude(data.Longitude).
+			SetNillableStartAt(timeutil.TimestamppbToTime(data.StartAt)).
+			SetNillableEndAt(timeutil.TimestamppbToTime(data.EndAt)).
+			SetNillableContactUserID(data.ContactUserId).
+			SetNillableCreatedBy(data.CreatedBy).
+			SetCreatedAt(time.Now())
+
+		if data.Id != nil {
+			builder.SetID(data.GetId())
+		}
+
+		entity, serr := builder.Save(ctx)
+		if serr != nil {
+			r.log.Errorf("insert org unit failed: %s", serr.Error())
+			_ = tx.Rollback()
+			return nil, identityV1.ErrorInternalServerError("insert org unit failed")
+		}
+
+		if serr = r.setTreePath(ctx, tx, entity); serr != nil {
+			_ = tx.Rollback()
+			return nil, serr
+		}
+
+		ids = append(ids, entity.ID)
+	}
+
+	if err = tx.Commit(); err != nil {
+		r.log.Errorf("transaction commit failed: %s", err.Error())
+		return nil, identityV1.ErrorInternalServerError("transaction commit failed")
+	}
+
+	return ids, nil
 }
 
 func (r *OrgUnitRepo) Update(ctx context.Context, req *identityV1.UpdateOrgUnitRequest) error {

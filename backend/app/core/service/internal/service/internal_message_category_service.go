@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -30,6 +30,17 @@ func NewInternalMessageCategoryService(ctx *bootstrap.Context, repo *data.Intern
 
 func (s *InternalMessageCategoryService) List(ctx context.Context, req *paginationV1.PagingRequest) (*internalMessageV1.ListInternalMessageCategoryResponse, error) {
 	return s.repo.List(ctx, req)
+}
+
+func (s *InternalMessageCategoryService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*internalMessageV1.CountInternalMessageCategoryResponse, error) {
+	resp, err := s.repo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &internalMessageV1.CountInternalMessageCategoryResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *InternalMessageCategoryService) Get(ctx context.Context, req *internalMessageV1.GetInternalMessageCategoryRequest) (*internalMessageV1.InternalMessageCategory, error) {

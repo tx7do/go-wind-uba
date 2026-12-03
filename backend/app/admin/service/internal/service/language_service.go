@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
@@ -103,4 +103,28 @@ func (s *LanguageService) Delete(ctx context.Context, req *dictV1.DeleteLanguage
 	}
 
 	return s.languageServiceClient.Delete(ctx, req)
+}
+
+// BatchCreate 批量创建语言
+func (s *LanguageService) BatchCreate(ctx context.Context, req *dictV1.BatchCreateLanguagesRequest) (*emptypb.Empty, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, adminV1.ErrorBadRequest("invalid parameter")
+	}
+
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = requirePlatformAdmin(ctx, s.log, "language management"); err != nil {
+		return nil, err
+	}
+
+	for _, item := range req.GetItems() {
+		if item != nil {
+			item.CreatedBy = trans.Ptr(operator.GetUserId())
+		}
+	}
+
+	return s.languageServiceClient.BatchCreate(ctx, req)
 }

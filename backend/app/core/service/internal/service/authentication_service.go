@@ -19,6 +19,7 @@ import (
 	identityV1 "go-wind-uba/api/gen/go/identity/service/v1"
 	"go-wind-uba/pkg/constants"
 	"go-wind-uba/pkg/metadata"
+	"go-wind-uba/pkg/middleware/auth"
 )
 
 type AuthenticationService struct {
@@ -419,6 +420,19 @@ func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authentic
 // ValidateToken 验证令牌
 func (s *AuthenticationService) ValidateToken(ctx context.Context, req *authenticationV1.ValidateTokenRequest) (*authenticationV1.ValidateTokenResponse, error) {
 	return s.authenticator.Authenticate(ctx, req)
+}
+
+// WhoAmI 返回当前登录用户身份
+func (s *AuthenticationService) WhoAmI(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.WhoAmIResponse, error) {
+	operator, err := auth.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &authenticationV1.WhoAmIResponse{
+		UserId:   operator.GetUserId(),
+		Username: operator.GetUsername(),
+	}, nil
 }
 
 func (s *AuthenticationService) GetAccessTokens(ctx context.Context, req *authenticationV1.GetAccessTokensRequest) (*authenticationV1.GetAccessTokensResponse, error) {

@@ -2,14 +2,15 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/aggregator"
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"go-wind-uba/app/core/service/internal/data"
 
@@ -465,6 +466,243 @@ func (s *RoleService) ListUserRoleIDs(ctx context.Context, req *permissionV1.Lis
 
 	return &permissionV1.ListUserRoleIDsResponse{
 		RoleIds: roleIDs,
+	}, nil
+}
+
+// GetUserRoles 查询用户的角色绑定详情（含有效期）。
+func (s *RoleService) GetUserRoles(ctx context.Context, req *permissionV1.GetUserRolesRequest) (*permissionV1.GetUserRolesResponse, error) {
+	if req == nil || req.GetUserId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	bindings, err := s.userRoleRepo.ListByUserID(ctx, req.GetUserId(), req.GetTenantId(), req.GetIncludeExpired())
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.GetUserRolesResponse{
+		Bindings: bindings,
+	}, nil
+}
+
+// AssignRolesToUser 分配角色给用户：全量替换该用户（在 tenant_id 范围内）的角色绑定。
+func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.AssignRolesToUserRequest) (*emptypb.Empty, error) {
+	if req == nil || req.GetUserId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	operatorID := req.GetOperatorId()
+	if operatorID == 0 {
+		if operator, err := auth.FromContext(ctx); err == nil {
+			operatorID = operator.GetUserId()
+		}
+	}
+
+	now := timestamppb.Now()
+
+	var tenantID *int64
+	if req.GetTenantId() > 0 {
+		tenantID = trans.Ptr(req.GetTenantId())
+	}
+
+	seen := make(map[int64]struct{}, len(req.GetRoleIds()))
+	roles := make([]*permissionV1.UserRole, 0, len(req.GetRoleIds()))
+	for _, roleID := range req.GetRoleIds() {
+		if roleID == 0 {
+			continue
+		}
+		if _, ok := seen[roleID]; ok {
+			continue
+		}
+		seen[roleID] = struct{}{}
+
+		roles = append(roles, &permissionV1.UserRole{
+			UserId:     trans.Ptr(req.GetUserId()),
+			TenantId:   tenantID,
+			RoleId:     trans.Ptr(roleID),
+			Status:     trans.Ptr(permissionV1.UserRole_ACTIVE),
+			AssignedAt: now,
+			AssignedBy: trans.Ptr(operatorID),
+			CreatedBy:  trans.Ptr(operatorID),
+		})
+	}
+
+	if err := s.userRoleRepo.ReplaceUserRoles(ctx, req.GetUserId(), req.GetTenantId(), roles); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// UnassignRolesFromUser 撤销用户的角色绑定。
+func (s *RoleService) UnassignRolesFromUser(ctx context.Context, req *permissionV1.UnassignRolesFromUserRequest) (*permissionV1.UnassignRolesFromUserResponse, error) {
+	if req == nil || req.GetUserId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	removed, notFound, err := s.userRoleRepo.RemoveUserRoles(
+		ctx, req.GetUserId(), req.GetTenantId(), req.GetRoleIds(), req.GetRemoveAll(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.GetStrict() && len(notFound) > 0 {
+		return nil, permissionV1.ErrorBadRequest("some role bindings not found")
+	}
+
+	return &permissionV1.UnassignRolesFromUserResponse{
+		RemovedRoleIds:  removed,
+		NotFoundRoleIds: notFound,
+	}, nil
+}
+
+// AssignUsersToRole 分配用户给角色：全量替换该角色（在 tenant_id 范围内）的成员。
+func (s *RoleService) AssignUsersToRole(ctx context.Context, req *permissionV1.AssignUsersToRoleRequest) (*emptypb.Empty, error) {
+	if req == nil || req.GetRoleId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	operatorID := req.GetOperatorId()
+	if operatorID == 0 {
+		if operator, err := auth.FromContext(ctx); err == nil {
+			operatorID = operator.GetUserId()
+		}
+	}
+
+	if err := s.userRoleRepo.ReplaceRoleUsers(ctx, req.GetRoleId(), req.GetTenantId(), req.GetUserIds(), operatorID); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// UnassignUsersFromRole 撤销角色下的用户绑定。
+func (s *RoleService) UnassignUsersFromRole(ctx context.Context, req *permissionV1.UnassignUsersFromRoleRequest) (*permissionV1.UnassignUsersFromRoleResponse, error) {
+	if req == nil || req.GetRoleId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	removed, notFound, err := s.userRoleRepo.RemoveUsersFromRole(
+		ctx, req.GetRoleId(), req.GetTenantId(), req.GetUserIds(), req.GetRemoveAll(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.GetStrict() && len(notFound) > 0 {
+		return nil, permissionV1.ErrorBadRequest("some role bindings not found")
+	}
+
+	return &permissionV1.UnassignUsersFromRoleResponse{
+		RemovedUserIds:  removed,
+		NotFoundUserIds: notFound,
+	}, nil
+}
+
+// ListRoleCodesByIds 按角色ID批量查询角色码。
+func (s *RoleService) ListRoleCodesByIds(ctx context.Context, req *permissionV1.ListRoleCodesByIdsRequest) (*permissionV1.ListRoleCodesByIdsResponse, error) {
+	if req == nil || len(req.GetRoleIds()) == 0 {
+		return &permissionV1.ListRoleCodesByIdsResponse{RoleCodes: []string{}}, nil
+	}
+
+	codes, err := s.roleRepo.ListRoleCodesByIds(ctx, req.GetRoleIds())
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.ListRoleCodesByIdsResponse{
+		RoleCodes: codes,
+	}, nil
+}
+
+// ListRoleIdsByCodes 按角色码批量查询角色ID。
+func (s *RoleService) ListRoleIdsByCodes(ctx context.Context, req *permissionV1.ListRoleIdsByCodesRequest) (*permissionV1.ListRoleIdsByCodesResponse, error) {
+	if req == nil || len(req.GetRoleCodes()) == 0 {
+		return &permissionV1.ListRoleIdsByCodesResponse{RoleIds: []int64{}}, nil
+	}
+
+	ids, err := s.roleRepo.ListRoleIDsByRoleCodes(ctx, req.GetRoleCodes())
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.ListRoleIdsByCodesResponse{
+		RoleIds: ids,
+	}, nil
+}
+
+// ListUserIDsByRoleIDs 查询多个角色关联的用户ID。
+func (s *RoleService) ListUserIDsByRoleIDs(ctx context.Context, req *permissionV1.ListUserIDsByRoleIDsRequest) (*permissionV1.ListUserIDsResponse, error) {
+	if req == nil || len(req.GetRoleIds()) == 0 {
+		return &permissionV1.ListUserIDsResponse{UserIds: []int64{}}, nil
+	}
+
+	ids, err := s.userRoleRepo.ListUserIDsByRoleIDs(ctx, req.GetRoleIds(), req.GetExcludeExpired())
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.ListUserIDsResponse{
+		UserIds: ids,
+	}, nil
+}
+
+// CreateTenantRoleFromTemplate 从模板创建租户管理员角色。
+func (s *RoleService) CreateTenantRoleFromTemplate(ctx context.Context, req *permissionV1.CreateTenantRoleFromTemplateRequest) (*permissionV1.Role, error) {
+	if req == nil || req.GetTenantId() == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	operatorID := req.GetOperatorId()
+	if operatorID == 0 {
+		if operator, err := auth.FromContext(ctx); err == nil {
+			operatorID = operator.GetUserId()
+		}
+	}
+
+	tx, cleanup, err := s.roleRepo.BeginTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+
+	role, err := s.roleRepo.CreateTenantRoleFromTemplate(ctx, tx, req.GetTenantId(), operatorID)
+	if err != nil {
+		return nil, err
+	}
+
+	return role, nil
+}
+
+// BatchCreate 批量创建角色
+func (s *RoleService) BatchCreate(ctx context.Context, req *permissionV1.BatchCreateRolesRequest) (*permissionV1.BatchCreateRolesResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	tx, cleanup, err := s.roleRepo.BeginTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+
+	createdIDs := make([]int64, 0, len(req.GetItems()))
+	for _, item := range req.GetItems() {
+		if item == nil {
+			continue
+		}
+
+		dto, cerr := s.roleRepo.CreateWithTx(ctx, tx, item)
+		if cerr != nil {
+			err = cerr
+			return nil, cerr
+		}
+		createdIDs = append(createdIDs, dto.GetId())
+	}
+
+	return &permissionV1.BatchCreateRolesResponse{
+		CreatedIds: createdIDs,
 	}, nil
 }
 

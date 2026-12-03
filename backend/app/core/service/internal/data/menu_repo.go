@@ -88,6 +88,29 @@ func (r *MenuRepo) Count(ctx context.Context, whereCond []func(s *sql.Selector))
 	return count, nil
 }
 
+func (r *MenuRepo) CountWithPaging(ctx context.Context, req *paginationV1.PagingRequest) (*resourceV1.CountMenuResponse, error) {
+	var whereSelectors []func(s *sql.Selector)
+	if req != nil {
+		builder := r.entClient.Client().Menu.Query()
+
+		var err error
+		whereSelectors, _, err = r.repository.BuildListSelectorWithPaging(builder, req)
+		if err != nil {
+			r.log.Errorf("parse count param error [%s]", err.Error())
+			return nil, resourceV1.ErrorBadRequest("invalid query parameter")
+		}
+	}
+
+	count, err := r.Count(ctx, whereSelectors)
+	if err != nil {
+		return nil, err
+	}
+
+	return &resourceV1.CountMenuResponse{
+		Count: int64(count),
+	}, nil
+}
+
 func (r *MenuRepo) buildMenuTree(items []*resourceV1.Menu, parentId int64) []*resourceV1.Menu {
 	var tree []*resourceV1.Menu
 	for _, item := range items {

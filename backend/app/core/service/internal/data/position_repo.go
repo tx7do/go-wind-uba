@@ -2,10 +2,10 @@ package data
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -224,6 +224,67 @@ func (r *PositionRepo) Create(ctx context.Context, req *identityV1.CreatePositio
 	}
 
 	return nil
+}
+
+// BatchCreate 批量创建职位，返回创建成功的ID列表
+func (r *PositionRepo) BatchCreate(ctx context.Context, items []*identityV1.Position) ([]int64, error) {
+	if len(items) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	tx, err := r.entClient.Client().Tx(ctx)
+	if err != nil {
+		r.log.Errorf("start transaction failed: %s", err.Error())
+		return nil, identityV1.ErrorInternalServerError("start transaction failed")
+	}
+
+	ids := make([]int64, 0, len(items))
+	for _, data := range items {
+		if data == nil {
+			continue
+		}
+
+		builder := tx.Position.Create().
+			SetNillableTenantID(data.TenantId).
+			SetName(data.GetName()).
+			SetCode(data.GetCode()).
+			SetOrgUnitID(data.GetOrgUnitId()).
+			SetReportsToPositionID(data.GetReportsToPositionId()).
+			SetNillableSortOrder(data.SortOrder).
+			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
+			SetNillableType(r.typeConverter.ToEntity(data.Type)).
+			SetNillableJobFamily(data.JobFamily).
+			SetNillableJobGrade(data.JobGrade).
+			SetNillableLevel(data.Level).
+			SetNillableIsKeyPosition(data.IsKeyPosition).
+			SetNillableHeadcount(data.Headcount).
+			SetNillableDescription(data.Description).
+			SetNillableRemark(data.Remark).
+			SetNillableStartAt(timeutil.TimestamppbToTime(data.StartAt)).
+			SetNillableEndAt(timeutil.TimestamppbToTime(data.EndAt)).
+			SetNillableCreatedBy(data.CreatedBy).
+			SetCreatedAt(time.Now())
+
+		if data.Id != nil {
+			builder.SetID(data.GetId())
+		}
+
+		entity, serr := builder.Save(ctx)
+		if serr != nil {
+			r.log.Errorf("insert position failed: %s", serr.Error())
+			_ = tx.Rollback()
+			return nil, identityV1.ErrorInternalServerError("insert data failed")
+		}
+
+		ids = append(ids, entity.ID)
+	}
+
+	if err = tx.Commit(); err != nil {
+		r.log.Errorf("transaction commit failed: %s", err.Error())
+		return nil, identityV1.ErrorInternalServerError("transaction commit failed")
+	}
+
+	return ids, nil
 }
 
 func (r *PositionRepo) Update(ctx context.Context, req *identityV1.UpdatePositionRequest) error {

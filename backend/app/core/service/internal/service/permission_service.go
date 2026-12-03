@@ -2,10 +2,10 @@ package service
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"sort"
 	"strings"
 
-	"github.com/go-kratos/kratos/v2/log"
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/tx7do/go-utils/aggregator"
@@ -169,6 +169,22 @@ func (s *PermissionService) Create(ctx context.Context, req *permissionV1.Create
 	return &emptypb.Empty{}, nil
 }
 
+// BatchCreate 批量创建权限
+func (s *PermissionService) BatchCreate(ctx context.Context, req *permissionV1.BatchCreatePermissionRequest) (*permissionV1.BatchCreatePermissionResponse, error) {
+	if req == nil || len(req.GetData()) == 0 {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+
+	created, err := s.permissionRepo.BatchCreate(ctx, req.GetData())
+	if err != nil {
+		return nil, err
+	}
+
+	return &permissionV1.BatchCreatePermissionResponse{
+		Data: created,
+	}, nil
+}
+
 func (s *PermissionService) Update(ctx context.Context, req *permissionV1.UpdatePermissionRequest) (*emptypb.Empty, error) {
 	if req.Data == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -324,7 +340,7 @@ func (s *PermissionService) SyncPermissions(ctx context.Context, req *permission
 		}
 	}
 
-	if err = s.permissionRepo.BatchCreate(ctx, req.Permissions); err != nil {
+	if _, err = s.permissionRepo.BatchCreate(ctx, req.Permissions); err != nil {
 		s.log.Errorf("batch create permissions failed: %s", err.Error())
 		return nil, err
 	}

@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 	"fmt"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -443,11 +443,92 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 	return user, nil
 }
 
+// BatchCreate 批量创建用户
+func (s *UserService) BatchCreate(ctx context.Context, req *identityV1.BatchCreateUsersRequest) (*identityV1.BatchCreateUsersResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	createdIDs := make([]int64, 0, len(req.GetItems()))
+	for _, item := range req.GetItems() {
+		if item == nil {
+			continue
+		}
+
+		user, err := s.Create(ctx, &identityV1.CreateUserRequest{Data: item})
+		if err != nil {
+			return nil, err
+		}
+		createdIDs = append(createdIDs, user.GetId())
+	}
+
+	return &identityV1.BatchCreateUsersResponse{
+		CreatedIds: createdIDs,
+	}, nil
+}
+
+// ListUserIDsByOrgUnitIDs 查询组织下关联的用户ID
+func (s *UserService) ListUserIDsByOrgUnitIDs(ctx context.Context, req *identityV1.ListUserIDsByOrgUnitIDsRequest) (*identityV1.ListUserIDsResponse, error) {
+	if req == nil || len(req.GetOrgUnitIds()) == 0 {
+		return &identityV1.ListUserIDsResponse{UserIds: []int64{}}, nil
+	}
+
+	ids, err := s.userRepo.ListUserIDsByOrgUnitIDs(ctx, req.GetOrgUnitIds(), req.GetExcludeExpired())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.ListUserIDsResponse{UserIds: ids}, nil
+}
+
+// ListUserIDsByPositionIDs 查询职位下关联的用户ID
+func (s *UserService) ListUserIDsByPositionIDs(ctx context.Context, req *identityV1.ListUserIDsByPositionIDsRequest) (*identityV1.ListUserIDsResponse, error) {
+	if req == nil || len(req.GetPositionIds()) == 0 {
+		return &identityV1.ListUserIDsResponse{UserIds: []int64{}}, nil
+	}
+
+	ids, err := s.userRepo.ListUserIDsByPositionIDs(ctx, req.GetPositionIds(), req.GetExcludeExpired())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.ListUserIDsResponse{UserIds: ids}, nil
+}
+
+// ListUserOrgUintIDs 查询用户关联的组织ID
+func (s *UserService) ListUserOrgUintIDs(ctx context.Context, req *identityV1.GetUserRequest) (*identityV1.ListUserOrgUintIDsResponse, error) {
+	user, err := s.userRepo.Get(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	ids, err := s.userRepo.ListOrgUnitIDsByUserID(ctx, user.GetId())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.ListUserOrgUintIDsResponse{OrgUnitIds: ids}, nil
+}
+
+// ListUserPositionIDs 查询用户关联的职位ID
+func (s *UserService) ListUserPositionIDs(ctx context.Context, req *identityV1.GetUserRequest) (*identityV1.ListUserPositionIDsResponse, error) {
+	user, err := s.userRepo.Get(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	ids, err := s.userRepo.ListPositionIDsByUserID(ctx, user.GetId())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.ListUserPositionIDsResponse{PositionIds: ids}, nil
+}
+
 func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequest) (*emptypb.Empty, error) {
 	if req.Data == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
-
 	// 更新用户
 	if err := s.userRepo.Update(ctx, req); err != nil {
 		s.log.Error(err)

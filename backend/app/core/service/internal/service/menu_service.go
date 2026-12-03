@@ -52,6 +52,10 @@ func (s *MenuService) List(ctx context.Context, req *paginationV1.PagingRequest)
 	return ret, nil
 }
 
+func (s *MenuService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*resourceV1.CountMenuResponse, error) {
+	return s.menuRepo.CountWithPaging(ctx, req)
+}
+
 func (s *MenuService) Get(ctx context.Context, req *resourceV1.GetMenuRequest) (*resourceV1.Menu, error) {
 	ret, err := s.menuRepo.Get(ctx, req)
 	if err != nil {

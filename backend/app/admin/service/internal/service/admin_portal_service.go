@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/go-kratos/kratos/v2/log"
 	"strings"
 
-	"github.com/go-kratos/kratos/v2/log"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-utils/sliceutil"
 	"github.com/tx7do/go-utils/trans"
@@ -212,4 +212,22 @@ func (s *AdminPortalService) GetNavigation(ctx context.Context, _ *emptypb.Empty
 	}
 
 	return &adminV1.ListRouteResponse{Items: s.fillRouteItem(menuList.Items)}, nil
+}
+
+// GetInitialContext 一次性返回进入后台所需的菜单与权限码
+func (s *AdminPortalService) GetInitialContext(ctx context.Context, _ *emptypb.Empty) (*adminV1.InitialContextResponse, error) {
+	nav, err := s.GetNavigation(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, err
+	}
+
+	permissionCodes, err := s.GetMyPermissionCode(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, err
+	}
+
+	return &adminV1.InitialContextResponse{
+		Menus:       nav.GetItems(),
+		Permissions: permissionCodes.GetCodes(),
+	}, nil
 }

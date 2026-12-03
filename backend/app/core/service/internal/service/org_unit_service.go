@@ -171,6 +171,22 @@ func (s *OrgUnitService) Create(ctx context.Context, req *identityV1.CreateOrgUn
 	return &emptypb.Empty{}, nil
 }
 
+// BatchCreate 批量创建组织单元
+func (s *OrgUnitService) BatchCreate(ctx context.Context, req *identityV1.BatchCreateOrgUnitsRequest) (*identityV1.BatchCreateOrgUnitsResponse, error) {
+	if req == nil || len(req.GetItems()) == 0 {
+		return nil, identityV1.ErrorBadRequest("invalid parameter")
+	}
+
+	ids, err := s.orgUnitRepo.BatchCreate(ctx, req.GetItems())
+	if err != nil {
+		return nil, err
+	}
+
+	return &identityV1.BatchCreateOrgUnitsResponse{
+		CreatedIds: ids,
+	}, nil
+}
+
 func (s *OrgUnitService) Update(ctx context.Context, req *identityV1.UpdateOrgUnitRequest) (*emptypb.Empty, error) {
 	if req.Data == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")

@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -30,6 +30,17 @@ func NewLoginPolicyService(ctx *bootstrap.Context, repo *data.LoginPolicyRepo) *
 
 func (s *LoginPolicyService) List(ctx context.Context, req *paginationV1.PagingRequest) (*authenticationV1.ListLoginPolicyResponse, error) {
 	return s.loginPolicyRepo.List(ctx, req)
+}
+
+func (s *LoginPolicyService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*authenticationV1.CountLoginPolicyResponse, error) {
+	resp, err := s.loginPolicyRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &authenticationV1.CountLoginPolicyResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *LoginPolicyService) Get(ctx context.Context, req *authenticationV1.GetLoginPolicyRequest) (*authenticationV1.LoginPolicy, error) {

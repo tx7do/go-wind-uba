@@ -2,12 +2,12 @@ package data
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"slices"
 	"strconv"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
@@ -351,9 +351,9 @@ func (r *PermissionRepo) Create(ctx context.Context, req *permissionV1.CreatePer
 }
 
 // BatchCreate 批量创建 Permission
-func (r *PermissionRepo) BatchCreate(ctx context.Context, permissions []*permissionV1.Permission) (err error) {
+func (r *PermissionRepo) BatchCreate(ctx context.Context, permissions []*permissionV1.Permission) ([]*permissionV1.Permission, error) {
 	if len(permissions) == 0 {
-		return permissionV1.ErrorBadRequest("invalid parameter")
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
 	var permissionCreates []*ent.PermissionCreate
@@ -365,24 +365,28 @@ func (r *PermissionRepo) BatchCreate(ctx context.Context, permissions []*permiss
 	builder := r.entClient.Client().Permission.CreateBulk(permissionCreates...)
 
 	var entities []*ent.Permission
+	var err error
 	if entities, err = builder.Save(ctx); err != nil {
 		r.log.Errorf("batch insert permissions failed: %s", err.Error())
-		return permissionV1.ErrorInternalServerError("batch insert permissions failed")
+		return nil, permissionV1.ErrorInternalServerError("batch insert permissions failed")
 	}
 
+	dtos := make([]*permissionV1.Permission, 0, len(entities))
 	for i, perm := range permissions {
 		entity := entities[i]
 
 		if err = r.permissionApiRepo.AssignApis(ctx, entity.ID, perm.GetApiIds()); err != nil {
-			return err
+			return nil, err
 		}
 
 		if err = r.permissionMenuRepo.AssignMenus(ctx, entity.ID, perm.GetMenuIds()); err != nil {
-			return err
+			return nil, err
 		}
+
+		dtos = append(dtos, r.mapper.ToDTO(entity))
 	}
 
-	return nil
+	return dtos, nil
 }
 
 // newPermissionCreate 创建 Permission Create 构造器

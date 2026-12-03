@@ -2,10 +2,10 @@ package data
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v2/log"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/tx7do/go-crud/viewer"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
@@ -227,6 +227,28 @@ func (r *InternalMessageRecipientRepo) Delete(ctx context.Context, id int64) err
 	}
 
 	return nil
+}
+
+// ListByIDs 按ID批量查询收件记录
+func (r *InternalMessageRecipientRepo) ListByIDs(ctx context.Context, ids []int64) ([]*internalMessageV1.InternalMessageRecipient, error) {
+	if len(ids) == 0 {
+		return []*internalMessageV1.InternalMessageRecipient{}, nil
+	}
+
+	entities, err := r.entClient.Client().InternalMessageRecipient.Query().
+		Where(internalmessagerecipient.IDIn(ids...)).
+		All(ctx)
+	if err != nil {
+		r.log.Errorf("query recipients by ids failed: %s", err.Error())
+		return nil, internalMessageV1.ErrorInternalServerError("query recipients by ids failed")
+	}
+
+	dtos := make([]*internalMessageV1.InternalMessageRecipient, 0, len(entities))
+	for _, entity := range entities {
+		dtos = append(dtos, r.mapper.ToDTO(entity))
+	}
+
+	return dtos, nil
 }
 
 // inboxScopedUserID 收件箱操作的目标用户以服务端上下文为准：

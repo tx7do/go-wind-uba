@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-
 	"github.com/go-kratos/kratos/v2/log"
+
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -38,6 +38,17 @@ func NewFileService(
 
 func (s *FileService) List(ctx context.Context, req *paginationV1.PagingRequest) (*storageV1.ListFileResponse, error) {
 	return s.fileRepo.List(ctx, req)
+}
+
+func (s *FileService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*storageV1.CountFileResponse, error) {
+	resp, err := s.fileRepo.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &storageV1.CountFileResponse{
+		Count: resp.GetTotal(),
+	}, nil
 }
 
 func (s *FileService) Get(ctx context.Context, req *storageV1.GetFileRequest) (*storageV1.File, error) {
