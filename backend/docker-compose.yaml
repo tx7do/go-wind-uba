@@ -171,7 +171,7 @@ services:
   #    hostname: clickhouse
   #    restart: always
   #    ports:
-  #      - "9000:9000"
+  #      - "9008:9000"
   #      - "8123:8123"
   #      - "9009:9009"
   #    networks:
