@@ -30,7 +30,7 @@ data:
   clickhouse:
     scheme: native # 连接协议，支持http、https和native 三种协议
     addresses:
-      - "localhost:9000"
+      - "localhost:19000" # 宿主映射端口（容器内 native 9000；HTTP 走 18123）。容器网内跑 core 时改成 clickhouse-server:9000
 
     username: "default"
     password: "*Abcd123456"
