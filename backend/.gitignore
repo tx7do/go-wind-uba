@@ -29,6 +29,9 @@ Thumbs.db
 *.log
 bin/
 
+# 本机直跑配置副本(宿主机 localhost 地址,不入库)
+.local-run/
+
 # Develop tools
 .vscode/
 .idea/
