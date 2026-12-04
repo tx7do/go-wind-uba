@@ -51,7 +51,13 @@ func NewApiService(
 
 func (s *ApiService) init() {
 	ctx := appViewer.NewSystemViewerContext(context.Background())
-	if resp, _ := s.apiServiceClient.Count(ctx, nil); resp != nil && resp.Count == 0 {
+	resp, err := s.apiServiceClient.Count(ctx, nil)
+	if err != nil {
+		// Count 失败(如 core 未就绪/库缺失)时静默跳过会让空库永远播不上种,必须把错误打出来。
+		s.log.Warnf("启动期接口计数失败,跳过播种检查: %v", err)
+		return
+	}
+	if resp.Count == 0 {
 		// 启动期播种走内部函数而非 HTTP 方法 SyncApis：后者已加平台管理员闸门，
 		// 系统上下文没有操作者，会被自家闸门挡掉。
 		if err := s.syncWithOpenAPI(ctx); err != nil {

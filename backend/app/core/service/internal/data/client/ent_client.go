@@ -1,6 +1,8 @@
 package client
 
 import (
+	"fmt"
+
 	"github.com/go-kratos/kratos/v2/log"
 
 	"entgo.io/ent/dialect/sql"
@@ -29,6 +31,9 @@ func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func
 		return nil, func() {}, nil
 	}
 
+	// 迁移失败必须中止启动:ent 连接是懒建立的,库不存在/无权限时首条查询才报错,
+	// 吞掉迁移错误会让服务带着空 schema 继续跑(启动期 Count 全部 500)。
+	var migrateErr error
 	cli, err := entBootstrap.NewEntClient(cfg, func(drv *sql.Driver) *ent.Client {
 		client := ent.NewClient(
 			ent.Driver(drv),
@@ -45,6 +50,7 @@ func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func
 		if cfg.Data.Database.GetMigrate() {
 			if err := client.Schema.Create(ctx.Context(), migrate.WithForeignKeys(true)); err != nil {
 				l.Fatalf("[ENT] failed creating schema resources: %v", err)
+				migrateErr = fmt.Errorf("create schema resources: %w", err)
 			}
 		}
 
@@ -53,6 +59,9 @@ func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func
 	if err != nil {
 		log.Fatalf("[ENT] failed creating ent client: %v", err)
 		return nil, func() {}, err
+	}
+	if migrateErr != nil {
+		return nil, func() {}, migrateErr
 	}
 
 	return cli, func() {

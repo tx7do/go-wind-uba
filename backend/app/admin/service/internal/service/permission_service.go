@@ -71,12 +71,26 @@ func NewPermissionService(
 
 func (s *PermissionService) init() {
 	ctx := appViewer.NewSystemViewerContext(context.Background())
-	if resp, _ := s.permissionServiceClient.Count(ctx, nil); resp.Count == 0 || resp.Count == (int64)(len(constants.DefaultPermissions)) {
-		apiCount, _ := s.apiServiceClient.Count(ctx, nil)
+	resp, err := s.permissionServiceClient.Count(ctx, nil)
+	if err != nil || resp == nil {
+		// resp 为 nil 时直接取 resp.Count 会在启动期 panic(崩循环),必须先拦错误。
+		s.log.Warnf("启动期权限计数失败,跳过播种检查: %v", err)
+		return
+	}
+	if resp.Count == 0 || resp.Count == (int64)(len(constants.DefaultPermissions)) {
+		apiCount, apiErr := s.apiServiceClient.Count(ctx, nil)
+		if apiErr != nil || apiCount == nil {
+			s.log.Warnf("启动期接口计数失败,跳过权限播种: %v", apiErr)
+			return
+		}
 
-		menusCount, _ := s.menuServiceClient.Count(ctx, nil)
+		menusCount, menuErr := s.menuServiceClient.Count(ctx, nil)
+		if menuErr != nil || menusCount == nil {
+			s.log.Warnf("启动期菜单计数失败,跳过权限播种: %v", menuErr)
+			return
+		}
 
-		if apiCount != nil && apiCount.Count > 0 && menusCount != nil && menusCount.Count > 0 {
+		if apiCount.Count > 0 && menusCount.Count > 0 {
 			_, _ = s.SyncPermissions(ctx, &emptypb.Empty{})
 		}
 	}
