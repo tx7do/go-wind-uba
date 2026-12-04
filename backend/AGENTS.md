@@ -136,9 +136,9 @@ SETTINGS 建表后不可变:改消费组/broker 要 DROP 重建该表。
 打印时 DSN 一律脱敏:
 
 ```bash
-export UBA_DORIS_DSN='root:***@tcp(doris-fe:9030)/gw_uba'   # 覆盖 data.doris.dsn
-export UBA_KAFKA_BROKERS=kafka:9092                          # 覆盖 data.kafka.endpoints
-export UBA_CLICKHOUSE_ADDRESSES=clickhouse:9000              # 覆盖 data.clickhouse.addresses
+export UBA_DORIS_DSN='root:***@tcp(doris-fe:9030)/go_wind_uba'   # 覆盖 data.doris.dsn
+export UBA_KAFKA_BROKERS=kafka:9092                              # 覆盖 data.kafka.endpoints
+export UBA_CLICKHOUSE_ADDRESSES=clickhouse:9008                  # 覆盖 data.clickhouse.addresses
 ./bin/uba-ingest -c app/core/service/configs apply --wait 5m
 ./bin/uba-ingest -c app/core/service/configs status --json
 ```

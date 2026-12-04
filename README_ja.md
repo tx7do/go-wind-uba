@@ -481,7 +481,7 @@ cd backend
 # 入倉運用CLIをビルド
 make ingest
 
-# gw_uba のテーブルを作成し、宣言済みのRoutine Loadジョブを確実に稼働させる（冪等；--wait はDoris準備待ち）
+# go_wind_uba のテーブルを作成し、宣言済みのRoutine Loadジョブを確実に稼働させる（冪等；--wait はDoris準備待ち）
 ./bin/uba-ingest -c app/core/service/configs apply --wait 5m
 
 # 監視：ジョブ状態 / オフセット遅延 / エラーカウント；宣言済みなのに未消費 → 終了コード 1

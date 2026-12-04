@@ -481,7 +481,7 @@ cd backend
 # Build the ingestion ops CLI
 make ingest
 
-# Create the gw_uba schema and ensure the declared Routine Load jobs run (idempotent; --wait blocks until Doris is ready)
+# Create the go_wind_uba schema and ensure the declared Routine Load jobs run (idempotent; --wait blocks until Doris is ready)
 ./bin/uba-ingest -c app/core/service/configs apply --wait 5m
 
 # Observe: job state / offset lag / error counters; declared but not consuming -> exit code 1

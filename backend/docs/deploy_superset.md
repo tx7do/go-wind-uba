@@ -111,10 +111,10 @@ services:
 
 ```shell
 # 使用Doris驱动
-pydoris://root:@host.docker.internal:9030/internal.gw_uba
+pydoris://root:@host.docker.internal:9030/internal.go_wind_uba
 
 # 使用MySQL驱动
-mysql+pymysql://root:@host.docker.internal:9030/gw_uba
+mysql+pymysql://root:@host.docker.internal:9030/go_wind_uba
 ```
 
 ## 参考资料

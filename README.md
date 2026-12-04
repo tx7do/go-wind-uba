@@ -481,7 +481,7 @@ cd backend
 # 构建入仓运维 CLI
 make ingest
 
-# 建 gw_uba 库表，并确保声明的 Routine Load 任务在跑（幂等；--wait 等 Doris 就绪）
+# 建 go_wind_uba 库表，并确保声明的 Routine Load 任务在跑（幂等；--wait 等 Doris 就绪）
 ./bin/uba-ingest -c app/core/service/configs apply --wait 5m
 
 # 观测：任务状态 / 位点延迟 / 错误计数；脚本声明了但没在消费 → 退出码 1
