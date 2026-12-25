@@ -10,6 +10,7 @@
 #include "Misc/Paths.h"
 #include "uba_core.h"
 
+#include <atomic>
 #include <chrono>
 #include <future>
 #include <memory>
@@ -57,20 +58,25 @@ public:
         Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
         Request->SetContentAsString(UTF8_TO_TCHAR(Body.c_str()));
 
-        std::promise<UbaHttpResult> Promise;
-        std::future<UbaHttpResult> Future = Promise.get_future();
-        Request->OnProcessRequestComplete() =
-            [&Promise](FHttpRequestPtr, const FHttpResponsePtr& Response, bool bSucceeded) {
+        auto Promise = std::make_shared<std::promise<UbaHttpResult>>();
+        auto Completed = std::make_shared<std::atomic<bool>>(false);
+        std::future<UbaHttpResult> Future = Promise->get_future();
+        Request->OnProcessRequestComplete().BindLambda(
+            [Promise, Completed](FHttpRequestPtr, const FHttpResponsePtr& Response, bool bSucceeded) {
+                if (Completed->exchange(true))
+                {
+                    return;
+                }
                 if (bSucceeded && Response.IsValid())
                 {
-                    Promise.set_value({Response.GetResponseCode(),
-                                       TCHAR_TO_UTF8(*Response.GetContentAsString())});
+                    Promise->set_value({Response->GetResponseCode(),
+                                        TCHAR_TO_UTF8(*Response->GetContentAsString())});
                 }
                 else
                 {
-                    Promise.set_value({0, "network error"});
+                    Promise->set_value({0, "network error"});
                 }
-            };
+            });
 
         Request->SetTimeout(TimeoutMs / 1000.0f);
         if (!Request->ProcessRequest())
