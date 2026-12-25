@@ -139,8 +139,14 @@ public final class UbaClient {
     /** 页面浏览事件（服务端场景少用，供完整性保留）。 */
     public void trackPageView(String screenName, String referer) {
         long now = System.currentTimeMillis();
-        Long dwell = lastEventAtPage == null ? null : now - lastEventAtPage;
-        lastEventAtPage = now;
+        Long dwell;
+        lock.lock();
+        try {
+            dwell = lastEventAtPage == null ? null : now - lastEventAtPage;
+            lastEventAtPage = now;
+        } finally {
+            lock.unlock();
+        }
         Map<String, String> props = new LinkedHashMap<>();
         props.put("pageUrl", screenName);
         if (referer != null && !referer.isEmpty()) props.put("referer", referer);

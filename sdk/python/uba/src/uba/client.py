@@ -116,10 +116,9 @@ class UbaClient:
         """页面浏览事件（服务端场景少用，供完整性保留）；自动携带上一页停留时长。"""
         import time
         now = int(time.time() * 1000)
-        dwell = None
-        if self._last_screen_at is not None:
-            dwell = now - self._last_screen_at
-        self._last_screen_at = now
+        with self._lock:
+            dwell = now - self._last_screen_at if self._last_screen_at is not None else None
+            self._last_screen_at = now
         props: Dict[str, str] = {"pageUrl": screen_name}
         if title:
             props["title"] = title

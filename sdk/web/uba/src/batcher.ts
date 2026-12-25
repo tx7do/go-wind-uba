@@ -137,16 +137,20 @@ export class Batcher {
             `upload partial failure: success=${resp.successCount} failed=${resp.failedCount}`,
           );
         }
-        // 整体发送成功：清掉离线镜像
+        // 整体发送成功：若在飞期间有新事件入队，保留新队列镜像，否则清空
         if (this.opts.persistQueue) {
-          clearPersistedEvents();
+          if (this.queue.length > 0) {
+            persistEvents(this.queue, this.opts.maxPersistedEvents);
+          } else {
+            clearPersistedEvents();
+          }
         }
         return { success: true, response: resp, dropped: 0 };
       }
 
-      // 发送失败（含重试耗尽）：事件写回离线镜像，下次启动补发
+      // 发送失败（含重试耗尽）：失败批次 + 当前待发队列一并写回离线镜像，避免丢弃在飞期间新入队的事件
       if (this.opts.persistQueue) {
-        persistEvents(events, this.opts.maxPersistedEvents);
+        persistEvents([...events, ...this.queue], this.opts.maxPersistedEvents);
         this.opts.log('warn', `persisted ${events.length} events for offline retry`);
       } else {
         this.opts.log('error', `dropping ${events.length} events due to upload failure`);
@@ -166,7 +170,13 @@ export class Batcher {
       return;
     }
     const events = this.queue.splice(0, this.queue.length);
-    const body = this.buildBody(events);
+    let body: string;
+    try {
+      body = this.buildBody(events);
+    } catch (err) {
+      this.opts.log('error', `serialize failed in beacon, dropping ${events.length} events: ${String(err)}`);
+      return;
+    }
     const ok = sendBeacon(this.opts.url, body);
     if (!ok) {
       // beacon 失败：写回离线镜像，下次打开补发

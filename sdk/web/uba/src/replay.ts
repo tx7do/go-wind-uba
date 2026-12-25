@@ -103,8 +103,9 @@ export class ReplayRecorder {
       this.log('warn', 'replay chunk serialize failed, dropped');
       return;
     }
-    if (json.length > MAX_CHUNK_BYTES) {
-      this.log('warn', `replay chunk ${json.length}B exceeds soft limit, dropped`);
+    const byteSize = typeof Blob !== 'undefined' ? new Blob([json]).size : json.length;
+    if (byteSize > MAX_CHUNK_BYTES) {
+      this.log('warn', `replay chunk ${byteSize}B exceeds soft limit, dropped`);
       return;
     }
 

@@ -145,7 +145,7 @@ export class Batcher {
         } else {
           this.log(`响应不是 JSON（HTTP ${res.statusCode}），按整批成功处理`);
         }
-        return { success: true, sent: batch.length - failed, dropped: failed };
+        return { success: true, sent: Math.max(0, batch.length - failed), dropped: failed };
       }
 
       const status = res.statusCode;
@@ -166,7 +166,7 @@ export class Batcher {
         return {
           success: false,
           sent: 0,
-          dropped: batch.length,
+          dropped: 0,
           retryable: true,
           message: `HTTP ${status} after ${attempt + 1} attempts`,
         };
