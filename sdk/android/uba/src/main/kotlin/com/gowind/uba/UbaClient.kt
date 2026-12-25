@@ -144,8 +144,11 @@ class UbaClient(
     @JvmOverloads
     fun trackPageView(screenName: String, title: String? = null, referer: String? = null) {
         val now = System.currentTimeMillis()
-        val dwell = lastScreenAt?.let { now - it }
-        lastScreenAt = now
+        val dwell = synchronized(lock) {
+            val prev = lastScreenAt
+            lastScreenAt = now
+            prev?.let { now - it }
+        }
         val props = mutableMapOf<String, String>("pageUrl" to screenName)
         if (!title.isNullOrEmpty()) props["title"] = title
         if (!referer.isNullOrEmpty()) props["referer"] = referer

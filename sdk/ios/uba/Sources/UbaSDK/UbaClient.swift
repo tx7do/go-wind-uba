@@ -125,7 +125,7 @@ public final class SessionManager {
     public func onForeground() {
         let paused = pausedAt
         pausedAt = nil
-        if let paused = pausedAt, timeoutMs > 0, now() - paused > Int64(timeoutMs) {
+        if let paused = paused, timeoutMs > 0, now() - paused > Int64(timeoutMs) {
             rotate()
         }
     }
