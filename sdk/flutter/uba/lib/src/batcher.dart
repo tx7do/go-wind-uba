@@ -58,6 +58,12 @@ class Batcher {
   /// 入队；达到批量阈值时异步触发一次 flush（不阻塞调用方）。
   void enqueue(ReportEvent event) {
     if (_closed) return;
+    final cap = config.maxPersistedEvents > config.batchSize
+        ? config.maxPersistedEvents
+        : config.batchSize;
+    if (_queue.length >= cap) {
+      _queue.removeAt(0);
+    }
     _queue.add(event);
     if (_queue.length >= config.batchSize) {
       unawaited(flush());
