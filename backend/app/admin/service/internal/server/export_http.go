@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"mime"
 	"strconv"
 
 	"github.com/go-kratos/kratos/v2/transport/http"
@@ -56,7 +57,11 @@ func writeExport(ctx http.Context, payload *service.ExportPayload) error {
 		return ctx.Result(500, "response writer not available")
 	}
 	rw.Header().Set("Content-Type", payload.Mime)
-	rw.Header().Set("Content-Disposition", `attachment; filename="`+payload.Filename+`"`)
+	if cd := mime.FormatMediaType("attachment", map[string]string{"filename": payload.Filename}); cd != "" {
+		rw.Header().Set("Content-Disposition", cd)
+	} else {
+		rw.Header().Set("Content-Disposition", `attachment; filename="export.bin"`)
+	}
 	if payload.Truncated {
 		rw.Header().Set("X-Export-Truncated", "true")
 	}

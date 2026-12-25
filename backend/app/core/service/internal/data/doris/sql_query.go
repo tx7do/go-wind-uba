@@ -70,6 +70,9 @@ func (r *AnalyticsRepo) ExecuteAdhocQuery(
 	if err := ValidateAdhocQuery(query); err != nil {
 		return nil, err
 	}
+	if r == nil || r.db == nil || r.db.DB() == nil {
+		return nil, ubaV1.ErrorInternalServerError("doris ad-hoc connection is not available")
+	}
 	if maxRows <= 0 {
 		maxRows = 200
 	}
@@ -85,7 +88,7 @@ func (r *AnalyticsRepo) ExecuteAdhocQuery(
 	rows, err := r.db.DB().QueryxContext(runCtx, strings.TrimSpace(query))
 	if err != nil {
 		r.log.Errorf("adhoc query failed: %v", err)
-		return nil, ubaV1.ErrorInternalServerError("query failed: %v", err)
+		return nil, ubaV1.ErrorInternalServerError("query failed")
 	}
 	defer rows.Close()
 

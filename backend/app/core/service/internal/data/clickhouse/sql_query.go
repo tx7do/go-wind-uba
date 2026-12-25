@@ -98,7 +98,7 @@ func (r *AnalyticsRepo) ExecuteAdhocQuery(
 	rows, err := r.adhoc.Query(runCtx, strings.TrimSpace(query))
 	if err != nil {
 		r.log.Errorf("adhoc query failed: %v", err)
-		return nil, ubaV1.ErrorInternalServerError("query failed: %v", err)
+		return nil, ubaV1.ErrorInternalServerError("query failed")
 	}
 	defer rows.Close()
 
