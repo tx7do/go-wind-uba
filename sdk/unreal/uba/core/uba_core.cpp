@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <cstdlib>
 #include <set>
@@ -54,8 +55,11 @@ std::string JsonEscape(const std::string& s) {
 }
 
 std::string NumToString(double d) {
-    // 整数值不带小数点（对齐其他端 SDK 行为）
-    if (d == static_cast<double>(static_cast<int64_t>(d)) && std::abs(d) < 1e15) {
+    if (!std::isfinite(d)) {
+        return "0";
+    }
+    // 整数值不带小数点（对齐其他端 SDK 行为）；先判范围再强转避免 UB
+    if (std::abs(d) < 1e15 && d == static_cast<double>(static_cast<int64_t>(d))) {
         return std::to_string(static_cast<int64_t>(d));
     }
     std::ostringstream oss;
