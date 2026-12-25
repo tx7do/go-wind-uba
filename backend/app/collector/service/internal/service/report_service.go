@@ -54,6 +54,7 @@ func NewReportService(
 		visualEventServiceClient: visualEventServiceClient,
 		replayServiceClient:      replayServiceClient,
 		appAuth:                  appAuth,
+		redisClient:              redisClient,
 	}
 }
 

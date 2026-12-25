@@ -110,13 +110,15 @@ func (s *WebhookSender) deliver(hook *ent.Webhook, p SendPayload) {
 	}
 
 	var (
-		lastStatus int
-		lastBody   string
-		lastErr    string
-		success    bool
+		lastStatus  int
+		lastBody    string
+		lastErr     string
+		lastAttempt int
+		success     bool
 	)
 
 	for attempt := 1; attempt <= webhookMaxAttempts; attempt++ {
+		lastAttempt = attempt
 		lastStatus, lastBody, lastErr = s.post(ctx, hook, p.EventType, body)
 		if lastErr == "" && lastStatus >= 200 && lastStatus < 300 {
 			success = true
@@ -128,7 +130,11 @@ func (s *WebhookSender) deliver(hook *ent.Webhook, p SendPayload) {
 	}
 
 	if p.TenantID != 0 {
-		s.recordDelivery(hook, p, body, success, webhookMaxAttempts-1, lastStatus, lastBody, lastErr)
+		retryCount := int64(lastAttempt - 1)
+		if retryCount < 0 {
+			retryCount = 0
+		}
+		s.recordDelivery(hook, p, body, success, retryCount, lastStatus, lastBody, lastErr)
 	}
 
 	if success {

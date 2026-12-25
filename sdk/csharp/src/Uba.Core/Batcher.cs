@@ -25,6 +25,7 @@ namespace Uba
         private readonly Func<ClientInfo?> _getClientInfo;
         private readonly Action<LogLevel, string> _log;
 
+        private const int MaxQueueSize = 500;
         private readonly List<ReportEvent> _queue = new List<ReportEvent>();
         private readonly object _lock = new object();
         private Timer? _timer;
@@ -44,11 +45,17 @@ namespace Uba
         {
             lock (_lock)
             {
+                if (_queue.Count >= MaxQueueSize)
+                {
+                    _queue.RemoveAt(0);
+                }
                 _queue.Add(evt);
                 if (_queue.Count >= _cfg.BatchSize)
                 {
                     // 不阻塞调用方，触发异步 flush
-                    _ = FlushAsync();
+                    _ = FlushAsync().ContinueWith(
+                        t => _log(LogLevel.Error, $"flush error: {t.Exception?.GetBaseException().Message}"),
+                        TaskContinuationOptions.OnlyOnFaulted);
                 }
             }
         }
@@ -144,7 +151,12 @@ namespace Uba
 
         private void StartTimer()
         {
-            _timer = new Timer(_ => { _ = FlushAsync(); }, null, _cfg.FlushInterval, _cfg.FlushInterval);
+            _timer = new Timer(_ =>
+            {
+                _ = FlushAsync().ContinueWith(
+                    t => _log(LogLevel.Error, $"timer flush error: {t.Exception?.GetBaseException().Message}"),
+                    TaskContinuationOptions.OnlyOnFaulted);
+            }, null, _cfg.FlushInterval, _cfg.FlushInterval);
         }
 
         /// <summary>销毁：停止定时器</summary>

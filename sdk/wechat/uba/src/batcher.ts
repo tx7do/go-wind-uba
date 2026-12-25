@@ -45,6 +45,10 @@ export class Batcher {
 
   enqueue(event: ReportEvent): void {
     if (this.closed) return;
+    const cap = Math.max(this.config.batchSize, this.config.maxPersistedEvents || 500);
+    if (this.queue.length >= cap) {
+      this.queue.shift();
+    }
     this.queue.push(event);
     if (this.queue.length >= this.config.batchSize) {
       void this.flush();

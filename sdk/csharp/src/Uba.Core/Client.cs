@@ -34,6 +34,7 @@ namespace Uba
         private readonly Batcher _batcher;
         private IContextProvider _context;
         private uint? _userId;
+        private readonly object _superLock = new object();
         private Dictionary<string, string> _superProperties = new Dictionary<string, string>();
 
         /// <summary>
@@ -107,11 +108,20 @@ namespace Uba
         /// <summary>设置公共属性，注入后续每条事件</summary>
         public void SetSuperProperties(Dictionary<string, string> props)
         {
-            foreach (var kv in props) _superProperties[kv.Key] = kv.Value;
+            lock (_superLock)
+            {
+                foreach (var kv in props) _superProperties[kv.Key] = kv.Value;
+            }
         }
 
         /// <summary>清除公共属性</summary>
-        public void ClearSuperProperties() => _superProperties.Clear();
+        public void ClearSuperProperties()
+        {
+            lock (_superLock)
+            {
+                _superProperties.Clear();
+            }
+        }
 
         /// <summary>手动触发批量上报</summary>
         public Task<FlushResult> FlushAsync() => _batcher.FlushAsync();
@@ -127,7 +137,11 @@ namespace Uba
         private ReportEvent BuildEvent(EventType type, string eventName, Dictionary<string, string>? properties, TrackOptions? options)
         {
             // 合并 properties：superProperties + 本次传入
-            var merged = Utils.MergeProperties(_superProperties, properties);
+            Dictionary<string, string> merged;
+            lock (_superLock)
+            {
+                merged = Utils.MergeProperties(_superProperties, properties);
+            }
 
             return new ReportEvent
             {

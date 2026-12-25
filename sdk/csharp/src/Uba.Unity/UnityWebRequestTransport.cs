@@ -19,18 +19,43 @@ namespace Uba.Unity
     public class UnityWebRequestTransport : IHttpTransport
     {
         private readonly MonoBehaviour _host;
+        private readonly int _mainThreadId;
+        private readonly SynchronizationContext? _mainContext;
 
         /// <param name="host">用于启动协程的 MonoBehaviour（通常传入场景中的某个持久 GameObject）</param>
         public UnityWebRequestTransport(MonoBehaviour host)
         {
             _host = host ? host : throw new ArgumentNullException(nameof(host));
+            _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+            _mainContext = SynchronizationContext.Current;
         }
 
         public Task<FetchResult> SendAsync(string url, string body, int timeoutMs, CancellationToken ct = default)
         {
             var tcs = new TaskCompletionSource<FetchResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            _host.StartCoroutine(SendCoroutine(url, body, timeoutMs, tcs, ct));
+            void StartOnMainThread()
+            {
+                if (_host == null)
+                {
+                    tcs.TrySetResult(new FetchResult { Ok = false, Status = 0, Exception = "host destroyed" });
+                    return;
+                }
+                _host.StartCoroutine(SendCoroutine(url, body, timeoutMs, tcs, ct));
+            }
+
+            if (Thread.CurrentThread.ManagedThreadId == _mainThreadId)
+            {
+                StartOnMainThread();
+            }
+            else if (_mainContext != null)
+            {
+                _mainContext.Post(_ => StartOnMainThread(), null);
+            }
+            else
+            {
+                tcs.TrySetResult(new FetchResult { Ok = false, Status = 0, Exception = "no main thread context" });
+            }
 
             return tcs.Task;
         }

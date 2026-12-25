@@ -68,6 +68,10 @@ export class Batcher {
 
   /** 入队一条事件，满 batchSize 自动 flush */
   enqueue(event: ReportEvent): void {
+    const cap = Math.max(this.opts.batchSize, this.opts.maxPersistedEvents || 500);
+    if (this.queue.length >= cap) {
+      this.queue.shift();
+    }
     this.queue.push(event);
     this.schedulePersist();
     if (this.queue.length >= this.opts.batchSize) {
@@ -110,7 +114,13 @@ export class Batcher {
     const events = this.queue.splice(0, this.queue.length);
 
     try {
-      const body = this.buildBody(events);
+      let body: string;
+      try {
+        body = this.buildBody(events);
+      } catch (err) {
+        this.opts.log('error', `serialize failed, dropping ${events.length} events: ${String(err)}`);
+        return { success: false, dropped: events.length };
+      }
       const result = await sendWithRetry(this.opts.url, body, {
         maxRetries: this.opts.maxRetries,
         timeout: this.opts.timeout,

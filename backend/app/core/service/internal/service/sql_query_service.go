@@ -71,7 +71,12 @@ func (s *SqlQueryService) ExecuteQuery(ctx context.Context, req *ubaV1.ExecuteSq
 		return nil, ubaV1.ErrorBadRequest("query is required")
 	}
 
-	resp, err := s.analyticsImpl().ExecuteAdhocQuery(ctx, req.GetQuery(), req.GetMaxRows())
+	impl := s.analyticsImpl()
+	if impl == nil {
+		return nil, ubaV1.ErrorInternalServerError("analytics repository unavailable")
+	}
+
+	resp, err := impl.ExecuteAdhocQuery(ctx, req.GetQuery(), req.GetMaxRows())
 
 	s.writeAudit(ctx, req.GetQuery(), resp, err)
 	if err != nil {
