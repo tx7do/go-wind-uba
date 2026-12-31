@@ -159,8 +159,17 @@ export const useAuthStore = defineStore('auth', () => {
   async function reportLoginFailure(error: unknown): Promise<null> {
     await _doLogout();
 
-    const errorMsg =
-      error instanceof Error
+    const reason = (error as any)?.reason ?? (error as any)?.response?.data?.reason ?? '';
+    const reasonKeyMap: Record<string, string> = {
+      INVALID_PASSWORD: 'authentication.invalidPassword',
+      USER_NOT_FOUND: 'authentication.userNotFound',
+      USER_FREEZE: 'authentication.userFrozen',
+      USER_DISABLED: 'authentication.userDisabled',
+    };
+    const i18nKey = reasonKeyMap[reason];
+    const errorMsg = i18nKey
+      ? $t(i18nKey)
+      : error instanceof Error
         ? error.message
         : (error as any)?.message || $t('authentication.loginFailedDesc');
 

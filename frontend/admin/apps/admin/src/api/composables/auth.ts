@@ -69,7 +69,10 @@ export async function login(
     if (reason === 'CAPTCHA_REQUIRED' || reason === 'CAPTCHA_INVALID') {
       throw new CaptchaRequiredError(reason, msg);
     }
-    throw new Error(msg);
+    const err = new Error(msg) as Error & { reason?: string; status?: number };
+    err.reason = reason;
+    err.status = res.status;
+    throw err;
   }
   return (await res.json()) as authenticationservicev1_LoginResponse;
 }
