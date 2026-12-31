@@ -52,7 +52,7 @@ public:
                        int TimeoutMs) override
     {
         FHttpModule& Http = FHttpModule::Get();
-        TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = Http.CreateHttpRequest();
+        TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = Http.CreateRequest();
         Request->SetURL(UTF8_TO_TCHAR(Url.c_str()));
         Request->SetVerb(TEXT("POST"));
         Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
@@ -118,14 +118,18 @@ public:
     }
 };
 
+} // namespace
+
 /// 核心客户端持有器（Pimpl，避免 UE 反射器接触核心头）。
-struct FUbaClientHolder
+class FUbaClientHolder
 {
+public:
     std::shared_ptr<UbaClient> Client;
     std::mutex Mutex;
 };
 
-} // namespace
+UUbaSubsystem::UUbaSubsystem() = default;
+UUbaSubsystem::~UUbaSubsystem() = default;
 
 void UUbaSubsystem::Init(const FUbaSettings& Settings)
 {
@@ -147,7 +151,7 @@ void UUbaSubsystem::Init(const FUbaSettings& Settings)
     Config.platform = "unreal";
     Config.page_view_event = "page_view";
 
-    Holder = MakeUnique<FUbaClientHolder>();
+    Holder = MakeShared<FUbaClientHolder>();
     Holder->Client = std::make_shared<UbaClient>(Config, std::make_shared<FHttpTransportUE>());
 
     // 首装自动埋点（deviceId 本次新建即视为新用户安装，与 Flutter/微信端语义一致）

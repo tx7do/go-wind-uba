@@ -5,19 +5,15 @@
 	"FriendlyName": "GoWind UBA",
 	"Description": "GoWind UBA 风行用户行为分析平台 Unreal Engine 埋点插件（封装纯 C++ 核心层，HTTP 走 FHttpModule）",
 	"Category": "Analytics",
-	"CanContainContent": true,
-	"Installed": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
 	"Modules": [
 		{
 			"Name": "Uba",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
-		}
-	],
-	"Dependencies": [
-		{
-			"Name": "Engine",
-			"Type": "Runtime"
 		}
 	]
 }

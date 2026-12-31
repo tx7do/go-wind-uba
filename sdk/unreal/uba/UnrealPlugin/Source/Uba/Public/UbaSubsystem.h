@@ -45,6 +45,9 @@ class UBA_API UUbaSubsystem : public UEngineSubsystem
 	GENERATED_BODY()
 
 public:
+	UUbaSubsystem();
+	virtual ~UUbaSubsystem() override;
+
 	/// 初始化（幂等；重复调用返回已有实例状态）。必须在 Track 前调用。
 	UFUNCTION(BlueprintCallable, Category = "Uba")
 	void Init(const FUbaSettings& Settings);
@@ -93,5 +96,5 @@ private:
 	virtual void Deinitialize() override;
 
 	// 内部持纯 C++ 客户端（Pimpl，避免 UE 反射器接触核心头）
-	TUniquePtr<class FUbaClientHolder> Holder;
+	TSharedPtr<class FUbaClientHolder> Holder;
 };
