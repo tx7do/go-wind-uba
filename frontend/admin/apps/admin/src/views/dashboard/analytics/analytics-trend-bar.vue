@@ -33,22 +33,47 @@ function render() {
   const labels = buckets.value.map((b) => b.label || 'unknown');
   const values = buckets.value.map((b) => Number(b.value ?? 0));
   const axisColor = isDark.value ? '#94a3b8' : '#475569';
+  const labelColor = isDark.value ? '#cbd5e1' : '#334155';
   const splitColor = isDark.value
-    ? 'rgba(148, 163, 184, 0.1)'
+    ? 'rgba(148, 163, 184, 0.08)'
     : 'rgba(15, 23, 42, 0.06)';
 
   renderEcharts({
     backgroundColor: 'transparent',
-    grid: { bottom: 8, containLabel: true, left: 4, right: 20, top: 8 },
+    grid: { bottom: 6, containLabel: true, left: 4, right: 34, top: 6 },
     series: [
       {
-        barMaxWidth: 16,
+        backgroundStyle: {
+          borderRadius: [0, 4, 4, 0],
+          color: isDark.value
+            ? 'rgba(148, 163, 184, 0.06)'
+            : 'rgba(15, 23, 42, 0.04)',
+        },
+        barMaxWidth: 14,
         data: values,
         itemStyle: {
           borderRadius: [0, 4, 4, 0],
-          color: '#3b82f6',
+          color: {
+            colorStops: [
+              { color: '#2563eb', offset: 0 },
+              { color: '#38bdf8', offset: 1 },
+            ],
+            type: 'linear',
+            x: 0,
+            x2: 1,
+            y: 0,
+            y2: 0,
+          },
+        },
+        label: {
+          color: labelColor,
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          fontSize: 11,
+          position: 'right',
+          show: true,
         },
         name: '触发次数',
+        showBackground: true,
         type: 'bar',
       },
     ],
@@ -59,7 +84,7 @@ function render() {
       trigger: 'axis',
     },
     xAxis: {
-      axisLabel: { color: axisColor },
+      axisLabel: { color: axisColor, fontSize: 11 },
       splitLine: { lineStyle: { color: splitColor, type: 'dashed' } },
       type: 'value',
     },

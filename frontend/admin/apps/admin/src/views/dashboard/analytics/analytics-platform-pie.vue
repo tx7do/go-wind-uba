@@ -23,23 +23,52 @@ const { renderEcharts } = useEcharts(chartRef);
 const items = computed(() =>
   (props.data?.buckets ?? [])
     .map((b) => ({ name: b.label || 'unknown', value: Number(b.value ?? 0) }))
-    .filter((i) => i.value > 0),
+    .filter((i) => i.value > 0)
+    .sort((a, b) => b.value - a.value),
 );
 
+const total = computed(() => items.value.reduce((acc, i) => acc + i.value, 0));
 const hasData = computed(() => items.value.length > 0);
 
 function render() {
   if (!hasData.value) return;
   renderEcharts({
     backgroundColor: 'transparent',
+    graphic: [
+      {
+        style: {
+          fill: isDark.value ? '#f8fafc' : '#0f172a',
+          font: 'bold 22px ui-monospace, SFMono-Regular, Menlo, monospace',
+          text: String(total.value),
+          textAlign: 'center',
+        },
+        left: 'center',
+        top: '38%',
+        type: 'text',
+      },
+      {
+        style: {
+          fill: isDark.value ? '#64748b' : '#94a3b8',
+          font: '11px sans-serif',
+          text: '活跃用户',
+          textAlign: 'center',
+        },
+        left: 'center',
+        top: '50%',
+        type: 'text',
+      },
+    ],
     legend: {
       bottom: 0,
+      itemHeight: 8,
+      itemWidth: 10,
       left: 'center',
-      textStyle: { color: isDark.value ? '#94a3b8' : '#475569' },
+      textStyle: { color: isDark.value ? '#94a3b8' : '#475569', fontSize: 11 },
     },
     series: [
       {
         avoidLabelOverlap: false,
+        center: ['50%', '44%'],
         color: [
           '#3b82f6',
           '#06b6d4',
@@ -49,26 +78,24 @@ function render() {
           '#ec4899',
         ],
         data: items.value,
-        emphasis: {
-          label: { fontSize: 13, fontWeight: 'bold', show: true },
-        },
+        emphasis: { scale: true, scaleSize: 4 },
         itemStyle: {
           borderColor: isDark.value ? '#111827' : '#ffffff',
           borderRadius: 6,
           borderWidth: 2,
         },
-        label: { position: 'center', show: false },
+        label: { show: false },
         labelLine: { show: false },
         name: '平台',
-        radius: ['46%', '72%'],
-        center: ['50%', '44%'],
+        radius: ['52%', '74%'],
         type: 'pie',
       },
     ],
     tooltip: {
       backgroundColor: isDark.value ? '#161f30' : '#ffffff',
       borderColor: isDark.value ? '#263349' : '#e5eaf2',
-      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a' },
+      formatter: '{b}: <b>{c}</b> ({d}%)',
+      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a', fontSize: 12 },
       trigger: 'item',
     },
   });
