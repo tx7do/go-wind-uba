@@ -1,19 +1,23 @@
 <script lang="ts" setup>
+// 对齐 go-wind-admin：登录等认证页左上角不放重复品牌信息，仅保留右上角工具栏与居中品牌区。
 import { computed } from 'vue';
 
 import { AuthPageLayout } from '@vben/layouts';
-import { preferences } from '@vben/preferences';
 
 import { $t } from '#/locales';
 
-const appName = computed(() => preferences.app.name);
-const logo = computed(() => preferences.logo.source);
+const brandFeatures = computed(() => [
+  { icon: 'lucide:activity', label: $t('authentication.brandFeatureCollect') },
+  { icon: 'lucide:bar-chart-3', label: $t('authentication.brandFeatureModels') },
+  { icon: 'lucide:target', label: $t('authentication.brandFeatureGrowth') },
+  { icon: 'lucide:shield-check', label: $t('authentication.brandFeatureSecurity') },
+]);
 </script>
 
 <template>
   <AuthPageLayout
-    :app-name="appName"
-    :logo="logo"
+    brand-wordmark="GOWIND UBA"
+    :features="brandFeatures"
     :page-description="$t('authentication.pageDesc')"
     :page-title="$t('authentication.pageTitle')"
   >

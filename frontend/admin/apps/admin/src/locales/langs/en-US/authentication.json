@@ -1,4 +1,23 @@
 {
+  "pageTitle": "GoWind UBA",
+  "pageDesc": "Enterprise User Behavior Analytics & BI Platform",
   "ssoLogin": "Enterprise SSO Login",
-  "ssoLoggingIn": "Verifying via SSO..."
+  "ssoLoggingIn": "Verifying via SSO...",
+  "or": "or",
+  "platformLogin": "Platform",
+  "tenantLogin": "Tenant",
+  "tenantCode": "Tenant Code",
+  "tenantCodePlaceholder": "Enter tenant code",
+  "tenantCodeRequired": "Tenant code is required",
+  "usernameLabel": "Username",
+  "captcha": "Captcha",
+  "captchaTip": "Enter the captcha code",
+  "captchaRefresh": "Click to refresh",
+  "captchaRequired": "Too many failed attempts. Please enter the captcha.",
+  "captchaInvalid": "Invalid or expired captcha.",
+  "brandFeatureCollect": "Multi-SDK Real-time Tracking",
+  "brandFeatureModels": "25 Analytics Models",
+  "brandFeatureGrowth": "Segments & Growth Loop",
+  "brandFeatureSecurity": "Multi-tenant RBAC & Audit",
+  "contactAdminHint": "Contact your administrator for account access or password reset"
 }

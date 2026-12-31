@@ -2,12 +2,17 @@ package server
 
 import (
 	"context"
+	nethttp "net/http"
+	"strings"
 
 	"github.com/go-kratos/kratos/v2/middleware"
 	"github.com/go-kratos/kratos/v2/middleware/logging"
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	"github.com/go-kratos/kratos/v2/middleware/selector"
+	"github.com/go-kratos/kratos/v2/transport"
 	"github.com/go-kratos/kratos/v2/transport/http"
+
+	"github.com/tx7do/go-utils/id"
 
 	authzEngine "github.com/tx7do/kratos-authz/engine"
 	authz "github.com/tx7do/kratos-authz/middleware"
@@ -40,6 +45,8 @@ func NewRestMiddleware(
 	var ms []middleware.Middleware
 	// 链首 panic 兜底：任何 handler panic 转 500，而非崩掉请求 goroutine
 	ms = append(ms, recovery.Recovery())
+	// requestID 紧随 recovery：缺头请求就地生成并回写 X-Request-ID，保证同一请求共享同一 request_id
+	ms = append(ms, requestID())
 	ms = append(ms, logging.Server(ctx.GetLogger()))
 
 	// add white list for authentication.
@@ -76,6 +83,31 @@ func NewRestMiddleware(
 	).Match(rpc.NewRestWhiteListMatcher()).Build())
 
 	return ms
+}
+
+// requestID 就地补齐 X-Request-ID，保证同一请求全链路共享同一 request_id。
+func requestID() middleware.Middleware {
+	return func(handler middleware.Handler) middleware.Handler {
+		return func(ctx context.Context, req interface{}) (interface{}, error) {
+			if tr, ok := transport.FromServerContext(ctx); ok {
+				if htr, ok := tr.(*http.Transport); ok {
+					if r := htr.Request(); r != nil {
+						htr.ReplyHeader().Set("X-Request-ID", ensureRequestID(r))
+					}
+				}
+			}
+			return handler(ctx, req)
+		}
+	}
+}
+
+func ensureRequestID(req *nethttp.Request) string {
+	if v := strings.TrimSpace(req.Header.Get("X-Request-ID")); v != "" {
+		return v
+	}
+	rid := id.NewGUIDv4(false)
+	req.Header.Set("X-Request-ID", rid)
+	return rid
 }
 
 // NewRestServer new an REST server.
@@ -175,8 +207,10 @@ func NewRestServer(
 	}
 
 	// 全站请求体护栏包在最外层（CORS/pprof 过滤器与路由都在其内层），
-	// 使 401/413 的判定发生在任何 body 读取之前。
-	srv.Handler = requestBodyGuard(accessTokenChecker)(srv.Handler)
+	// 使 401/413 的判定发生在任何 body 读取之前；最外层渐进式验证码与 CORS 预检守卫。
+	srv.Handler = progressiveCaptchaGuard(requestBodyGuard(accessTokenChecker)(srv.Handler))
+
+	registerCaptchaRoutes(srv)
 
 	adminV1.RegisterAuthenticationServiceHTTPServer(srv, authenticationService)
 	adminV1.RegisterLoginPolicyServiceHTTPServer(srv, loginPolicyService)

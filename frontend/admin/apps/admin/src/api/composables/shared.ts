@@ -81,6 +81,22 @@ export const httpMethodTagTypeMap: Record<
   OPTIONS: 'info',
 };
 
+// HTTP 方法对应的 a-tag 预设色，与 go-wind-admin 口径一致
+export const httpMethodTagColorMap: Record<string, string> = {
+  GET: 'success',
+  POST: 'processing',
+  PUT: 'warning',
+  DELETE: 'error',
+  PATCH: 'default',
+  HEAD: 'default',
+  OPTIONS: 'default',
+};
+
+/** HTTP 方法对应的 a-tag 预设色，无匹配时回退中性 default */
+export function httpMethodTagColor(method: string | undefined): string {
+  return httpMethodTagColorMap[method || ''] || 'default';
+}
+
 export const statusList = computed(() => [
   { value: 'ON', label: $t('enum.status.ON') },
   { value: 'OFF', label: $t('enum.status.OFF') },

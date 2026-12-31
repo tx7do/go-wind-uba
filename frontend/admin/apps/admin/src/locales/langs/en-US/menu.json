@@ -4,53 +4,53 @@
     "view": "Dashboard View"
   },
   "profile": {
-    "moduleName": "Personal Center",
-    "profile": "Personal Information",
-    "settings": "Personal Settings",
-    "security": "Security Settings",
-    "customize": "Interface Customization",
+    "moduleName": "Profile",
+    "profile": "Personal Info",
+    "settings": "Settings",
+    "security": "Security",
+    "customize": "Appearance",
     "notification": "Notifications",
-    "internalMessage": "Internal Messages"
+    "internalMessage": "Inbox"
   },
   "permission": {
-    "moduleName": "Permission Management",
-    "role": "Role Management",
-    "permission": "Permission Management"
+    "moduleName": "Permissions",
+    "role": "Roles",
+    "permission": "Permission Codes"
   },
   "opm": {
-    "moduleName": "Organization & Personnel",
-    "orgUnit": "Organization Management",
-    "position": "Position Management",
-    "user": "User Management",
+    "moduleName": "Organization",
+    "orgUnit": "Org Units",
+    "position": "Positions",
+    "user": "Users",
     "userDetail": "User Details"
   },
   "tenant": {
-    "moduleName": "Tenant Management",
+    "moduleName": "Tenants",
     "member": "Tenant List"
   },
   "system": {
-    "moduleName": "System Management",
+    "moduleName": "System",
     "settings": "System Settings",
-    "dict": "Data Dictionary",
-    "task": "Task Scheduler",
-    "file": "File Management",
+    "dict": "Dictionaries",
+    "task": "Tasks",
+    "file": "Files",
     "loginPolicy": "Login Policy",
-    "menu": "Menu Management",
-    "api": "API Management",
-    "language": "Language Management"
+    "menu": "Menus",
+    "api": "APIs",
+    "language": "Languages"
   },
   "log": {
     "moduleName": "Audit Logs",
     "loginAuditLog": "Login Logs",
     "apiAuditLog": "API Logs",
-    "dataAccessAuditLog": "Data Logs",
+    "dataAccessAuditLog": "Data Access Logs",
     "operationAuditLog": "Operation Logs",
     "permissionAuditLog": "Permission Logs"
   },
   "internalMessage": {
-    "moduleName": "Internal Messages",
-    "internalMessage": "Message Management",
-    "internalMessageCategory": "Message Categories"
+    "moduleName": "Messages",
+    "internalMessage": "Messages",
+    "internalMessageCategory": "Categories"
   },
   "dataAnalysis": {
     "moduleName": "Data Analysis",
@@ -98,10 +98,10 @@
   },
   "developer": {
     "moduleName": "Developer",
-    "api": "API Management",
-    "dict": "Data Dictionary",
-    "task": "Task Scheduler",
-    "language": "Language Management",
+    "api": "APIs",
+    "dict": "Dictionaries",
+    "task": "Tasks",
+    "language": "Languages",
     "eventSchema": "Event Schema"
   },
   "application": {
@@ -145,9 +145,9 @@
   },
   "notification": {
     "moduleName": "Notifications",
-    "channels": "Notification Channels",
-    "rules": "Notification Routing Rules",
-    "deliveries": "Notification Deliveries",
+    "channels": "Channels",
+    "rules": "Routing Rules",
+    "deliveries": "Deliveries",
     "templates": "Templates"
   },
   "campaign": {

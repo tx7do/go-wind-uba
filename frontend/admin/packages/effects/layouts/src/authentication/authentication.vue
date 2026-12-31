@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ToolbarType } from './types';
 
+import { IconifyIcon } from '@vben/icons';
 import { preferences, usePreferences } from '@vben/preferences';
 
 import { Copyright } from '../basic/copyright';
@@ -8,12 +9,19 @@ import AuthenticationFormView from './form.vue';
 import SloganIcon from './icons/slogan.vue';
 import Toolbar from './toolbar.vue';
 
+interface BrandFeature {
+  icon: string;
+  label: string;
+}
+
 interface Props {
   appName?: string;
+  brandWordmark?: string;
   logo?: string;
   pageTitle?: string;
   pageDescription?: string;
   sloganImage?: string;
+  features?: BrandFeature[];
   toolbar?: boolean;
   copyright?: boolean;
   toolbarList?: ToolbarType[];
@@ -21,7 +29,9 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   appName: '',
+  brandWordmark: 'GOWIND',
   copyright: true,
+  features: () => [],
   logo: '',
   pageDescription: '',
   pageTitle: '',
@@ -36,7 +46,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
 
 <template>
   <div
-    :class="[isDark]"
+    :class="{ dark: isDark }"
     class="flex min-h-full flex-1 select-none overflow-x-hidden"
   >
     <template v-if="toolbar">
@@ -51,12 +61,14 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       transition-name="slide-left"
     >
       <template v-if="copyright" #copyright>
-        <slot name="copyright">
-          <Copyright
-            v-if="preferences.copyright.enable"
-            v-bind="preferences.copyright"
-          />
-        </slot>
+        <div class="lg:hidden">
+          <slot name="copyright">
+            <Copyright
+              v-if="preferences.copyright.enable"
+              v-bind="preferences.copyright"
+            />
+          </slot>
+        </div>
       </template>
     </AuthenticationFormView>
 
@@ -72,27 +84,56 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </div>
     </div>
 
-    <!-- 系统介绍 -->
+    <!-- 系统介绍（对齐 go-wind-admin：居中径向微光 + 点阵纹理 + 220px 主标 + 眉标 + 2x2 特性胶囊 + 底部版权） -->
     <div v-if="!authPanelCenter" class="relative hidden w-0 flex-1 lg:block">
       <div
-        class="bg-background-deep absolute inset-0 h-full w-full dark:bg-[#070709]"
+        class="login-brand-panel bg-background-deep absolute inset-0 h-full w-full overflow-hidden"
       >
-        <div class="login-background absolute left-0 top-0 size-full"></div>
-        <div class="flex-col-center -enter-x mr-20 h-full">
+        <div class="login-brand-grid pointer-events-none absolute inset-0"></div>
+        <div class="flex-col-center -enter-x relative z-10 h-full px-8">
           <template v-if="sloganImage">
             <img
               :alt="appName"
               :src="sloganImage"
-              class="animate-float h-64 w-2/5"
+              class="mb-2.5 h-[220px] w-[220px] object-contain"
             />
           </template>
-          <SloganIcon v-else :alt="appName" class="animate-float h-64 w-2/5" />
-          <div class="text-1xl text-foreground mt-6 font-sans lg:text-2xl">
+          <SloganIcon v-else :alt="appName" class="mb-2.5 h-[220px] w-[220px]" />
+
+          <div v-if="brandWordmark" class="login-brand-wordmark">
+            {{ brandWordmark }}
+          </div>
+          <div
+            class="text-foreground mb-3 text-center text-[28px] font-bold tracking-[0.4px]"
+          >
             {{ pageTitle }}
           </div>
-          <div class="dark:text-muted-foreground mt-2">
+          <div
+            class="text-muted-foreground mb-7 text-center text-[15px] leading-relaxed"
+          >
             {{ pageDescription }}
           </div>
+
+          <div v-if="features.length > 0" class="login-brand-features">
+            <span
+              v-for="item in features"
+              :key="item.label"
+              class="login-brand-feature-pill"
+            >
+              <IconifyIcon :icon="item.icon" class="feature-icon" />
+              <span>{{ item.label }}</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 桌面端版权置于品牌区底部，右侧专注表单 -->
+        <div
+          v-if="copyright && preferences.copyright.enable"
+          class="text-muted-foreground absolute bottom-6 left-0 right-0 z-10 flex justify-center text-xs"
+        >
+          <slot name="copyright">
+            <Copyright v-bind="preferences.copyright" />
+          </slot>
         </div>
       </div>
     </div>
@@ -114,43 +155,122 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </AuthenticationFormView>
     </div>
 
-    <!-- 右侧认证面板 -->
+    <!-- 右侧认证面板（56:44 布局，对齐 go-wind-admin design-language.md §4） -->
     <AuthenticationFormView
       v-if="authPanelRight"
-      class="min-h-full w-[34%] flex-1"
+      class="min-h-full w-full lg:w-[44%] lg:min-w-[480px]"
     >
       <template v-if="copyright" #copyright>
-        <slot name="copyright">
-          <Copyright
-            v-if="preferences.copyright.enable"
-            v-bind="preferences.copyright"
-          />
-        </slot>
+        <div class="lg:hidden">
+          <slot name="copyright">
+            <Copyright
+              v-if="preferences.copyright.enable"
+              v-bind="preferences.copyright"
+            />
+          </slot>
+        </div>
       </template>
     </AuthenticationFormView>
   </div>
 </template>
 
 <style scoped>
+.login-brand-panel {
+  background: linear-gradient(
+    135deg,
+    #f0f6ff 0%,
+    color-mix(in srgb, hsl(var(--primary)) 11%, #eef4fc) 50%,
+    #e6f0fd 100%
+  );
+}
+
+.login-brand-grid {
+  background-size: 28px 28px;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 68% 62% at 50% 46%, #000 10%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 62% at 50% 46%, #000 10%, transparent 80%);
+}
+
+.login-brand-wordmark {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  color: var(--gowind-primary-text, hsl(var(--primary)));
+}
+
+.login-brand-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.login-brand-feature-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: hsl(var(--foreground) / 0.78);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.login-brand-feature-pill .feature-icon {
+  font-size: 14px;
+  color: var(--gowind-primary-text, hsl(var(--primary)));
+  flex-shrink: 0;
+}
+
 .login-background {
   background: linear-gradient(
     154deg,
-    #07070915 30%,
+    hsl(var(--background-deep) / 8.2%) 30%,
     hsl(var(--primary) / 30%) 48%,
-    #07070915 64%
+    hsl(var(--background-deep) / 8.2%) 64%
   );
   filter: blur(100px);
 }
 
 .dark {
+  .login-brand-panel {
+    background:
+      radial-gradient(
+        ellipse 75% 60% at 50% 42%,
+        color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--background-deep))) 0%,
+        hsl(var(--background-deep)) 72%
+      ),
+      hsl(var(--background-deep));
+  }
+
+  .login-brand-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  }
+
+  .login-brand-feature-pill {
+    color: hsl(var(--muted-foreground));
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
   .login-background {
     background: linear-gradient(
       154deg,
-      #07070915 30%,
+      hsl(var(--background-deep) / 8.2%) 30%,
       hsl(var(--primary) / 20%) 48%,
-      #07070915 64%
+      hsl(var(--background-deep) / 8.2%) 64%
     );
     filter: blur(100px);
+  }
+
+  :deep(input::placeholder) {
+    color: hsl(var(--muted-foreground));
   }
 }
 </style>

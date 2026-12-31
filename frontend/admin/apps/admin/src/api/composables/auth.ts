@@ -10,10 +10,68 @@ import {
 
 import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
+import { newRequestId } from '#/utils/request-id';
+
+const apiBase = () => (import.meta.env.VITE_GLOB_API_URL ?? '').replace(/\/$/, '');
+
+export interface CaptchaResponse {
+  captchaId: string;
+  imageBase64: string;
+}
+
+/** 获取图形验证码（渐进式验证码触发时调用）。 */
+export async function fetchGenerateCaptcha(): Promise<CaptchaResponse> {
+  const res = await fetch(`${apiBase()}/admin/v1/captcha:generate`, {
+    headers: { 'X-Request-ID': newRequestId() },
+  });
+  if (!res.ok) {
+    throw new Error(`generate captcha failed (${res.status})`);
+  }
+  return (await res.json()) as CaptchaResponse;
+}
+
+export class CaptchaRequiredError extends Error {
+  reason: string;
+  constructor(reason: string, message: string) {
+    super(message);
+    this.name = 'CaptchaRequiredError';
+    this.reason = reason;
+  }
+}
 
 // 供非 Vue 上下文使用的纯函数
-export async function login(request: authenticationservicev1_LoginRequest) {
-  return apiClient.authenticationService.Login(request);
+export async function login(
+  request: authenticationservicev1_LoginRequest,
+  captcha?: { captchaId?: string; captchaValue?: string },
+): Promise<authenticationservicev1_LoginResponse> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Request-ID': newRequestId(),
+  };
+  if (captcha?.captchaId && captcha?.captchaValue) {
+    headers['X-Captcha-Id'] = captcha.captchaId;
+    headers['X-Captcha-Value'] = captcha.captchaValue;
+  }
+  const res = await fetch(`${apiBase()}/admin/v1/login`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(request),
+  });
+  if (!res.ok) {
+    let payload: any = null;
+    try {
+      payload = await res.json();
+    } catch {
+      payload = null;
+    }
+    const reason = payload?.reason ?? '';
+    const msg = payload?.message || `login failed (${res.status})`;
+    if (reason === 'CAPTCHA_REQUIRED' || reason === 'CAPTCHA_INVALID') {
+      throw new CaptchaRequiredError(reason, msg);
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as authenticationservicev1_LoginResponse;
 }
 
 export async function logout() {

@@ -1,6 +1,7 @@
 import { useAccessStore } from '@vben/stores';
 
 import type { PaginationQuery } from '#/transport/rest/pagination';
+import { newRequestId } from '#/utils/request-id';
 
 /**
  * 服务端全量导出（XLSX，后端统一行数上限）：URL 指向各资源的 :export 手动锚点，
@@ -24,11 +25,16 @@ export async function serverExportFile(
   // 基址与 RequestClient.init 同源（直连后端）：裸相对路径会落本端 vite 代理（nitro
   // mock，未启用），404。
   const apiBase = (import.meta.env.VITE_GLOB_API_URL ?? "").replace(/\/$/, "");
+  const headers: Record<string, string> = {
+    'X-Request-ID': newRequestId(),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(
     `${apiBase}/${url}?${params.toString()}`,
-    {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
+    { headers },
+  );
   if (!res.ok) {
     throw new Error(`export failed (${res.status})`);
   }

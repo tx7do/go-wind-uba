@@ -11,9 +11,10 @@ import CryptoJS from 'crypto-js';
 import { defineStore } from 'pinia';
 
 import {
+  CaptchaRequiredError,
   fetchMyPermissionCode,
   fetchUserProfile,
-  loginMutation,
+  login as loginWithCaptcha,
   logoutMutation,
   refreshTokenMutation,
   ssoCallback,
@@ -173,19 +174,36 @@ export const useAuthStore = defineStore('auth', () => {
   async function authLogin(
     params: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
-  ): Promise<{ userInfo: null | UserInfo } | null> {
+  ): Promise<{ captchaRequired?: boolean; userInfo: null | UserInfo } | null> {
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
 
-      const resp = await loginMutation.execute({
-        username: params.username,
-        password: encryptPassword(params.password),
-        grant_type: 'password',
-      });
+      const resp = await loginWithCaptcha(
+        {
+          username: params.username,
+          password: encryptPassword(params.password),
+          grant_type: 'password',
+          ...(params.tenant_code ? { tenant_code: params.tenant_code } : {}),
+        } as any,
+        params.captchaId
+          ? { captchaId: params.captchaId, captchaValue: params.captchaValue }
+          : undefined,
+      );
 
       userInfo = (await applyLoginSession(resp, onSuccess)).userInfo;
     } catch (error) {
+      if (error instanceof CaptchaRequiredError) {
+        const desc =
+          error.reason === 'CAPTCHA_INVALID'
+            ? $t('authentication.captchaInvalid')
+            : $t('authentication.captchaRequired');
+        notification.warning({
+          message: $t('authentication.loginFailed'),
+          description: desc,
+        });
+        return { userInfo: null, captchaRequired: true };
+      }
       return await reportLoginFailure(error);
     } finally {
       loginLoading.value = false;

@@ -1,4 +1,23 @@
 {
+  "pageTitle": "风行用户行为分析平台",
+  "pageDesc": "开箱即用的企业级用户行为分析与商业智能平台",
   "ssoLogin": "企业单点登录",
-  "ssoLoggingIn": "单点登录验证中..."
+  "ssoLoggingIn": "单点登录验证中...",
+  "or": "或",
+  "platformLogin": "平台登录",
+  "tenantLogin": "租户登录",
+  "tenantCode": "租户编码",
+  "tenantCodePlaceholder": "请输入租户编码",
+  "tenantCodeRequired": "请输入租户编码",
+  "usernameLabel": "用户名",
+  "captcha": "验证码",
+  "captchaTip": "请输入右侧验证码",
+  "captchaRefresh": "点击刷新",
+  "captchaRequired": "失败次数过多，请输入验证码",
+  "captchaInvalid": "验证码错误或已过期",
+  "brandFeatureCollect": "多端埋点实时采集",
+  "brandFeatureModels": "25 种分析模型",
+  "brandFeatureGrowth": "分群与增长闭环",
+  "brandFeatureSecurity": "多租户 RBAC 与审计",
+  "contactAdminHint": "如需账号或重置密码，请联系平台管理员"
 }
