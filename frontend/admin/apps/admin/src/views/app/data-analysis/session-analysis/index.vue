@@ -39,7 +39,7 @@ function onToolbarChange(payload: { endMs: number; startMs: number }) {
     </div>
 
     <div class="bg-background relative mb-4 rounded-lg p-4">
-      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60" />
+      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-[#0b0f19]/65" />
       <div v-if="data" class="grid grid-cols-2 gap-4 md:grid-cols-4">
         <a-statistic :title="$t('page.analytics.sessionCount')" :value="Number(data.sessionCount ?? 0)" />
         <a-statistic :title="$t('page.analytics.uniqueUsers')" :value="Number(data.uniqueUsers ?? 0)" />

@@ -55,7 +55,7 @@ function onToolbarChange(payload: { endMs: number; startMs: number }) {
     </div>
 
     <div class="bg-background relative rounded-lg p-4">
-      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60" />
+      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-[#0b0f19]/65" />
       <a-table
         v-if="data && (data.segments?.length ?? 0) > 0"
         :data-source="data.segments"

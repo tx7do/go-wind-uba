@@ -328,7 +328,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           <div
             v-for="(hit, index) in searchHits"
             :key="index"
-            class="rounded bg-gray-50 p-2 text-xs dark:bg-gray-800"
+            class="rounded border border-border bg-muted/50 p-2 text-xs dark:border-[#243247] dark:bg-[#0b1220]"
           >
             <div class="mb-1 flex items-center gap-2 opacity-70">
               <span>#{{ index + 1 }} {{ hit.docName }}</span>

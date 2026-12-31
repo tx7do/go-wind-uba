@@ -128,7 +128,7 @@ watch(chartOption, (opt) => renderEcharts(opt as any));
       </h4>
       <a-spin
         v-if="loading"
-        class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60"
+        class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-[#0b0f19]/65"
       />
       <EchartsUI v-if="data" ref="chartRef" height="320px" />
       <a-empty v-else :description="$t('page.analytics.noData')" />

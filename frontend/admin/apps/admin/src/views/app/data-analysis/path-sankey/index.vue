@@ -86,7 +86,7 @@ watch(chartOption, (opt) => renderEcharts(opt as any));
 
     <!-- 频次条形图 -->
     <div class="bg-background relative mb-4 rounded-lg p-4">
-      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60" />
+      <a-spin v-if="loading" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-[#0b0f19]/65" />
       <EchartsUI v-if="data && (data.paths?.length ?? 0) > 0" ref="chartRef" height="480px" />
       <a-empty v-else :description="$t('page.analytics.noData')" />
     </div>
