@@ -8,6 +8,7 @@ import {
   Col,
   Descriptions,
   Divider,
+  Drawer,
   Dropdown,
   Empty,
   Form,
@@ -22,6 +23,7 @@ import {
   RadioGroup,
   RangePicker,
   Row,
+  Segmented,
   Select,
   Space,
   Spin,
@@ -69,6 +71,8 @@ export function registerGlobComp(app: App) {
     .use(Form)
     .use(Descriptions)
     .use(Modal)
+    .use(Drawer)
+    .use(Segmented)
     .use(Progress)
     .use(Tooltip);
 
