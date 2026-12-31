@@ -2,30 +2,30 @@
 .dark[data-theme='custom'],
 .dark[data-theme='default'] {
   /* Default background color of <body />...etc (cold-navy L1 #111827) */
-  --background: 220.91deg 39.29% 10.98%;
+  --background: 220.91 39.29% 10.98%;
 
   /* 主体区域背景色 (cold-navy L0 #0B0F19) */
-  --background-deep: 222.86deg 38.89% 7.06%;
-  --foreground: 210deg 40% 98.04%;
+  --background-deep: 222.86 38.89% 7.06%;
+  --foreground: 210 40% 98.04%;
 
   /* Background color for <Card /> (cold-navy L1 #111827) */
-  --card: 220.91deg 39.29% 10.98%;
+  --card: 220.91 39.29% 10.98%;
 
   /* --card: 222.2 84% 4.9%; */
-  --card-foreground: 210deg 40% 98.04%;
+  --card-foreground: 210 40% 98.04%;
 
   /* Background color for popovers (cold-navy #161F30) */
-  --popover: 219.23deg 37.14% 13.73%;
-  --popover-foreground: 210deg 40% 98.04%;
+  --popover: 219.23 37.14% 13.73%;
+  --popover-foreground: 210 40% 98.04%;
 
   /* Muted backgrounds such as <TabsList />, <Skeleton /> and <Switch /> */
 
-  /* --muted: 220deg 6.82% 17.25%; */
+  /* --muted: 220 6.82% 17.25%; */
 
   /* --muted-foreground: 215 20.2% 65.1%; */
 
-  --muted: 217deg 32.6% 17.5%;
-  --muted-foreground: 215deg 16% 62%;
+  --muted: 217 32.6% 17.5%;
+  --muted-foreground: 215 16% 62%;
 
   /* 主题颜色 */
 
@@ -39,8 +39,8 @@
 
   /* Used for success actions such as <message> */
 
-  --info: 219.23deg 37.14% 13.73%;
-  --info-foreground: 215deg 16% 62%;
+  --info: 219.23 37.14% 13.73%;
+  --info-foreground: 215 16% 62%;
 
   /* Used for success actions such as <message> */
 
@@ -53,28 +53,28 @@
   --warning-foreground: 0 0% 98%;
 
   /* 颜色次要 */
-  --secondary: 217deg 32% 17%;
-  --secondary-foreground: 210deg 40% 98%;
+  --secondary: 217 32% 17%;
+  --secondary-foreground: 210 40% 98%;
 
   /* Used for accents such as hover effects on <DropdownMenuItem>, <SelectItem>...etc */
-  --accent: 217deg 32% 18%;
-  --accent-dark: 217deg 30% 22%;
-  --accent-darker: 217deg 28% 26%;
-  --accent-lighter: 220deg 36% 12%;
-  --accent-hover: 217deg 30% 23%;
-  --accent-foreground: 210deg 40% 98%;
+  --accent: 217 32% 18%;
+  --accent-dark: 217 30% 22%;
+  --accent-darker: 217 28% 26%;
+  --accent-lighter: 220 36% 12%;
+  --accent-hover: 217 30% 23%;
+  --accent-foreground: 210 40% 98%;
 
   /* Darker color */
-  --heavy: 217deg 30% 23%;
+  --heavy: 217 30% 23%;
   --heavy-foreground: var(--accent-foreground);
 
   /* Default border color (cold-navy #263349) */
-  --border: 218deg 32% 20%;
+  --border: 218 32% 20%;
 
   /* Border color for inputs such as <Input />, <Select />, <Textarea /> */
-  --input: 218deg 32% 22%;
-  --input-placeholder: 215deg 14% 48%;
-  --input-background: 219.23deg 37.14% 13.73%;
+  --input: 218 32% 22%;
+  --input-placeholder: 215 14% 48%;
+  --input-background: 219.23 37.14% 13.73%;
 
   /* Used for focus ring */
   --ring: 222.2 84% 4.9%;
@@ -85,20 +85,20 @@
   /* ============= Custom ============= */
 
   /* 遮罩颜色 */
-  --overlay: 0deg 0% 0% / 40%;
-  --overlay-content: 0deg 0% 0% / 40%;
+  --overlay: 0 0% 0% / 40%;
+  --overlay-content: 0 0% 0% / 40%;
 
   /* 基本文字大小 */
   --font-size-base: 16px;
 
   /* =============component & UI============= */
 
-  --sidebar: 220.91deg 39.29% 10.98%;
-  --sidebar-deep: 222.86deg 38.89% 7.06%;
+  --sidebar: 220.91 39.29% 10.98%;
+  --sidebar-deep: 222.86 38.89% 7.06%;
   --menu: var(--sidebar);
 
   /* header */
-  --header: 220.91deg 39.29% 10.98%;
+  --header: 220.91 39.29% 10.98%;
 
   color-scheme: dark;
 }
@@ -349,8 +349,8 @@
   --primary-foreground: 240 5.9% 10%;
   --secondary: 240 3.7% 15.9%;
   --secondary-foreground: 0 0% 98%;
-  --muted: 217deg 32.6% 17.5%;
-  --muted-foreground: 215deg 16% 62%;
+  --muted: 217 32.6% 17.5%;
+  --muted-foreground: 215 16% 62%;
   --accent: 240 3.7% 15.9%;
   --accent-foreground: 0 0% 98%;
   --destructive: 359.21 68.47% 56.47%;

@@ -331,20 +331,19 @@ async function handleRender() {
       </template>
     </Grid>
 
-    <!-- 创建/编辑 -->
-    <a-modal
+    <!-- 创建/编辑（对齐 go-wind-admin 抽屉规范） -->
+    <a-drawer
       v-model:open="editOpen"
       :title="
         editMode === 'create'
           ? $t('page.notificationTemplate.create')
           : $t('page.notificationTemplate.edit')
       "
-      :confirm-loading="editSaving"
+      :width="640"
       :mask-closable="false"
       destroy-on-close
-      @ok="handleSave"
     >
-      <a-form layout="vertical" class="pt-2">
+      <a-form layout="vertical" class="pt-1">
         <a-form-item :label="$t('page.notificationTemplate.name')" required>
           <a-input
             v-model:value="form.name"
@@ -388,7 +387,17 @@ async function handleRender() {
           <a-textarea v-model:value="form.remark" :rows="2" />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <a-button @click="editOpen = false">
+            {{ $t('ui.button.cancel') }}
+          </a-button>
+          <a-button type="primary" :loading="editSaving" @click="handleSave">
+            {{ $t('ui.button.ok') }}
+          </a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <!-- 试渲染 -->
     <a-modal

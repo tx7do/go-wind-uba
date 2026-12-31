@@ -552,24 +552,17 @@ async function handleTestSend() {
       </template>
     </Grid>
 
-    <!-- 创建/编辑 -->
-    <a-modal
+    <!-- 创建/编辑（对齐 go-wind-admin 抽屉规范） -->
+    <a-drawer
       v-model:open="editOpen"
       :title="editMode === 'create' ? $t('page.notificationChannel.create') : $t('page.notificationChannel.edit')"
-      :confirm-loading="editSaving"
+      :width="640"
+      :mask-closable="false"
       destroy-on-close
-      @ok="handleSave"
-      :width="600"
     >
-      <!-- 标签与输入同行（react 端抽屉规范同款）：flex 定宽标签 + grow 输入列，
-           140px 容下「SMTP 密码/授权码」「访问密钥 Secret」等长标签（与 ele 端同值）。
-           输入列 flex 必须是 '1'（basis 0）而非 'auto'：auto 的 basis 取内容 max-content，
-           带 :help 长文案的项会把行撑到 wrap、标签翻到输入上方 -->
       <a-form
-        layout="horizontal"
-        :label-col="{ flex: '0 0 140px' }"
-        :wrapper-col="{ flex: '1' }"
-        class="pt-2"
+        layout="vertical"
+        class="pt-1"
       >
         <a-form-item :label="$t('page.notificationChannel.name')" required>
           <a-input v-model:value="form.name" />
@@ -767,7 +760,17 @@ async function handleTestSend() {
           <a-textarea v-model:value="form.remark" :rows="2" />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <a-button @click="editOpen = false">
+            {{ $t('ui.button.cancel') }}
+          </a-button>
+          <a-button type="primary" :loading="editSaving" @click="handleSave">
+            {{ $t('ui.button.ok') }}
+          </a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <!-- 测试发送 -->
     <a-modal

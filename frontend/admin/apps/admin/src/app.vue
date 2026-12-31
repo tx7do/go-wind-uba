@@ -23,14 +23,36 @@ const tokenTheme = computed(() => {
     algorithm.push(theme.compactAlgorithm);
   }
 
+  // 显式传 hex，避免 ant-design-vue 4.x tinycolor 解析 CSS 变量异常回退纯黑
+  const baseToken = isDark.value
+    ? {
+        ...tokens,
+        colorBgBase: '#111827',
+        colorBgContainer: '#111827',
+        colorBgElevated: '#161f30',
+        colorBgLayout: '#0b0f19',
+        colorBorder: '#263349',
+        colorBorderSecondary: '#1e2a3f',
+        colorTextBase: '#f8fafc',
+      }
+    : {
+        ...tokens,
+        colorBgBase: '#ffffff',
+        colorBgContainer: '#ffffff',
+        colorBgElevated: '#ffffff',
+        colorBgLayout: '#f7f9fc',
+        colorBorder: '#d9e2ec',
+        colorBorderSecondary: '#e5eaf2',
+        colorTextBase: '#1f2937',
+      };
+
   return {
     algorithm,
-    token: tokens,
+    token: baseToken,
     components: {
       Drawer: {
-        // 抽屉按 design-language.md §2.3 属 L1 表面（#111827），不是浮层（#161F30）；
-        // 全局 colorBgElevated 取的是 --popover，单独把 Drawer 拨回 --card
-        colorBgElevated: tokens.colorBgContainer,
+        // 抽屉按 design-language.md §2.3 属 L1 表面（#111827），不是浮层（#161F30）
+        colorBgElevated: baseToken.colorBgContainer,
       },
     },
   };
@@ -57,17 +79,17 @@ html:not(.dark) {
 html.dark,
 html.dark[data-theme='default'],
 html.dark[data-theme='custom'] {
-  --background-deep: 222.86deg 38.89% 7.06%;
-  --background: 220.91deg 39.29% 10.98%;
-  --card: 220.91deg 39.29% 10.98%;
-  --sidebar: 220.91deg 39.29% 10.98%;
-  --header: 220.91deg 39.29% 10.98%;
-  --popover: 219.23deg 37.14% 13.73%;
-  --foreground: 210deg 40% 98.04%;
-  --card-foreground: 210deg 40% 98.04%;
-  --popover-foreground: 210deg 40% 98.04%;
-  --border: 215deg 25% 20%;
-  --input: 218deg 32% 22%;
+  --background-deep: 222.86 38.89% 7.06%;
+  --background: 220.91 39.29% 10.98%;
+  --card: 220.91 39.29% 10.98%;
+  --sidebar: 220.91 39.29% 10.98%;
+  --header: 220.91 39.29% 10.98%;
+  --popover: 219.23 37.14% 13.73%;
+  --foreground: 210 40% 98.04%;
+  --card-foreground: 210 40% 98.04%;
+  --popover-foreground: 210 40% 98.04%;
+  --border: 215 25% 20%;
+  --input: 218 32% 22%;
 }
 
 :root {
@@ -293,6 +315,29 @@ html.dark .ant-picker-input > input {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  color: #f8fafc !important;
+}
+
+/* 暗黑模式全站 AntD 输入类文字、占位符、图标高对比度 */
+html.dark .ant-input,
+html.dark .ant-input-affix-wrapper,
+html.dark .ant-input-number,
+html.dark .ant-picker,
+html.dark .ant-select-selection-item {
+  color: #f8fafc !important;
+}
+html.dark .ant-input::placeholder,
+html.dark .ant-input-affix-wrapper input::placeholder,
+html.dark .ant-input-number-input::placeholder,
+html.dark .ant-picker-input > input::placeholder,
+html.dark .ant-select-selection-placeholder {
+  color: #6b7f99 !important;
+}
+html.dark .ant-input-affix-wrapper .ant-input-clear-icon,
+html.dark .ant-input-affix-wrapper .ant-input-password-icon,
+html.dark .ant-select-arrow,
+html.dark .ant-picker-suffix {
+  color: #8b949e !important;
 }
 
 html.dark form label:not([class*='text-destructive']):not([class*='text-danger']),
@@ -459,6 +504,18 @@ html.dark .ant-message .ant-message-notice-content {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
+/* 暗黑模式默认按钮高对比度 */
+html.dark .ant-btn-default {
+  background-color: #161f30;
+  border-color: #263349;
+  color: #e2e8f0;
+}
+html.dark .ant-btn-default:not(:disabled):hover {
+  background-color: #1d2a40;
+  border-color: #3b4c66;
+  color: #f8fafc;
+}
+
 /* 暗黑模式 Drawer / Card / Dropdown / Select 浮层 / vxe-table 统一冷海蓝表面 */
 html.dark .ant-drawer .ant-drawer-content {
   background-color: #111827 !important;
@@ -495,6 +552,9 @@ html.dark .vxe-table--header-wrapper,
 html.dark .vxe-header--column {
   background-color: #1f2937 !important;
   color: #f8fafc !important;
+}
+html.dark .vxe-table--empty-content {
+  color: #8b949e !important;
 }
 html:not(.dark) .vxe-table--header-wrapper,
 html:not(.dark) .vxe-header--column {

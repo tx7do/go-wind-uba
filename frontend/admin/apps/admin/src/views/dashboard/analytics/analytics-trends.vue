@@ -71,7 +71,11 @@ function render() {
       axisPointer: { lineStyle: { color: '#3b82f6', type: 'dashed', width: 1 } },
       backgroundColor: isDark.value ? '#161f30' : '#ffffff',
       borderColor: isDark.value ? '#263349' : '#e5eaf2',
-      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a' },
+      borderWidth: 1,
+      extraCssText: isDark.value
+        ? 'box-shadow: 0 8px 24px rgba(0,0,0,0.5);'
+        : 'box-shadow: 0 8px 24px rgba(15,23,42,0.08);',
+      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a', fontSize: 12 },
       trigger: 'axis',
     },
     xAxis: {

@@ -374,11 +374,13 @@ async function scrollToBottom() {
 </script>
 
 <template>
-  <Page :title="$t('menu.ai.chat')">
-    <div class="flex h-[calc(100vh-160px)] gap-3">
-      <!-- 会话列表 -->
-      <div class="bg-card flex w-60 flex-col rounded-lg border">
-        <div class="p-2">
+  <Page auto-content-height>
+    <div class="flex h-full min-h-0 gap-3">
+      <!-- 会话列表（对齐 go-wind-admin 冷海蓝侧栏） -->
+      <aside
+        class="flex w-64 shrink-0 flex-col rounded-xl border border-border bg-card dark:border-[#243247] dark:bg-[#0f172a]"
+      >
+        <div class="border-b border-border/70 p-3 dark:border-[#243247]">
           <a-button type="primary" block @click="handleNewConversation">
             <template #icon>
               <LucidePlus />
@@ -386,14 +388,16 @@ async function scrollToBottom() {
             {{ $t('page.ai.chat.newConversation') }}
           </a-button>
         </div>
-        <div class="flex-1 overflow-y-auto px-2 pb-2">
+        <div class="flex-1 overflow-y-auto p-2">
           <div
             v-for="conv in conversations"
             :key="conv.id"
-            class="hover:bg-accent group mb-1 flex cursor-pointer items-center gap-1 rounded px-2 py-2 text-sm"
-            :class="{
-              'bg-accent': conv.id === activeConversationId,
-            }"
+            class="group mb-1 flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-accent"
+            :class="
+              conv.id === activeConversationId
+                ? 'bg-primary/10 text-primary dark:bg-blue-500/15 dark:text-blue-300'
+                : 'text-foreground/85'
+            "
             @click="selectConversation(conv.id)"
           >
             <template v-if="editingId === conv.id">
@@ -439,10 +443,12 @@ async function scrollToBottom() {
             </template>
           </div>
         </div>
-      </div>
+      </aside>
 
-      <!-- 消息区 -->
-      <div class="bg-card flex flex-1 flex-col rounded-lg border">
+      <!-- 消息区（对齐 go-wind-admin 冷海蓝卡片） -->
+      <section
+        class="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-border bg-card dark:border-[#243247] dark:bg-[#0f172a]"
+      >
         <div ref="messagesRef" class="flex-1 overflow-y-auto p-4">
           <div v-if="hasMoreMessages" class="mb-3 text-center">
             <a-button
@@ -562,7 +568,7 @@ async function scrollToBottom() {
         </div>
 
         <!-- 输入区 -->
-        <div class="border-t p-3">
+        <div class="border-t border-border/70 p-3 dark:border-[#243247]">
           <div class="mb-2 flex flex-wrap gap-2">
             <a-select
               v-model:value="selectedProviderId"
@@ -610,7 +616,7 @@ async function scrollToBottom() {
             </a-button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </Page>
 </template>

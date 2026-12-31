@@ -222,23 +222,33 @@ onMounted(() => {
       </div>
 
       <div class="flex items-center gap-2">
-        <a-segmented
-          :options="rangeOptions"
-          :value="selectedDays"
-          size="small"
-          @change="handleDaysChange"
-        />
-        <a-button
-          size="small"
-          :loading="loading"
-          class="inline-flex items-center gap-1.5"
+        <div
+          class="inline-flex items-center rounded-lg border border-[#e5eaf2] bg-[#f1f5f9] p-[2px] dark:border-transparent dark:bg-[#0b1220]"
+        >
+          <button
+            v-for="opt in rangeOptions"
+            :key="opt.value"
+            type="button"
+            class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="
+              selectedDays === opt.value
+                ? 'border border-[#e2e8f0] bg-white text-[#0f172a] shadow-sm dark:border-white/10 dark:bg-[#1b2940] dark:text-[#f8fafc] dark:shadow-none'
+                : 'border border-transparent text-[#64748b] hover:text-[#0f172a] dark:text-[#8b949e] dark:hover:text-[#e2e8f0]'
+            "
+            @click="handleDaysChange(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+        <button
+          type="button"
+          :disabled="loading"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-transparent px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent disabled:opacity-60"
           @click="loadDashboard"
         >
-          <template #icon>
-            <RefreshCw class="size-3.5" />
-          </template>
-          刷新
-        </a-button>
+          <RefreshCw class="size-3.5" :class="{ 'animate-spin': loading }" />
+          <span>刷新</span>
+        </button>
       </div>
     </div>
 
@@ -280,14 +290,34 @@ onMounted(() => {
     <div class="rounded-xl border border-border bg-card p-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-3">
-          <a-segmented
-            v-model:value="activeTab"
-            :options="[
-              { label: '事件上报趋势', value: 'trends' },
-              { label: '活跃用户 (DAU / WAU / MAU)', value: 'active' },
-            ]"
-            size="small"
-          />
+          <div
+            class="inline-flex items-center rounded-lg border border-[#e5eaf2] bg-[#f1f5f9] p-[2px] dark:border-transparent dark:bg-[#0b1220]"
+          >
+            <button
+              type="button"
+              class="cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors"
+              :class="
+                activeTab === 'trends'
+                  ? 'border border-[#e2e8f0] bg-white text-[#0f172a] shadow-sm dark:border-white/10 dark:bg-[#1b2940] dark:text-[#f8fafc] dark:shadow-none'
+                  : 'border border-transparent text-[#64748b] hover:text-[#0f172a] dark:text-[#8b949e] dark:hover:text-[#e2e8f0]'
+              "
+              @click="activeTab = 'trends'"
+            >
+              事件上报趋势
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors"
+              :class="
+                activeTab === 'active'
+                  ? 'border border-[#e2e8f0] bg-white text-[#0f172a] shadow-sm dark:border-white/10 dark:bg-[#1b2940] dark:text-[#f8fafc] dark:shadow-none'
+                  : 'border border-transparent text-[#64748b] hover:text-[#0f172a] dark:text-[#8b949e] dark:hover:text-[#e2e8f0]'
+              "
+              @click="activeTab = 'active'"
+            >
+              活跃用户 (DAU / WAU / MAU)
+            </button>
+          </div>
         </div>
         <span class="text-muted-foreground text-xs">
           统计范围：近 {{ selectedDays }} 天

@@ -382,20 +382,19 @@ async function handleTestDispatch() {
       </template>
     </Grid>
 
-    <!-- 创建/编辑 -->
-    <a-modal
+    <!-- 创建/编辑（对齐 go-wind-admin 抽屉规范） -->
+    <a-drawer
       v-model:open="editOpen"
       :title="
         editMode === 'create'
           ? $t('page.notificationRule.create')
           : $t('page.notificationRule.edit')
       "
-      :confirm-loading="editSaving"
+      :width="560"
       :mask-closable="false"
       destroy-on-close
-      @ok="handleSave"
     >
-      <a-form layout="vertical" class="pt-2">
+      <a-form layout="vertical" class="pt-1">
         <a-form-item :label="$t('page.notificationRule.eventType')" required>
           <!-- 编辑态禁改：改事件类型等于换一条路由，删旧建新才说得清 -->
           <a-select
@@ -444,7 +443,17 @@ async function handleTestDispatch() {
           <a-textarea v-model:value="form.remark" :rows="2" />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <a-button @click="editOpen = false">
+            {{ $t('ui.button.cancel') }}
+          </a-button>
+          <a-button type="primary" :loading="editSaving" @click="handleSave">
+            {{ $t('ui.button.ok') }}
+          </a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <!-- 测试投递 -->
     <a-modal

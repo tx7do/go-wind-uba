@@ -247,94 +247,134 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
 
 <template>
   <Page auto-content-height>
-    <div class="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card size="small">
-        <Statistic
-          :title="$t('page.ai.usage.monthTokens')"
-          :value="summary.data.value?.monthTokens ?? 0"
-        />
-      </Card>
-      <Card size="small">
-        <Statistic
-          :title="$t('page.ai.usage.monthCalls')"
-          :value="summary.data.value?.monthCalls ?? 0"
-        />
-      </Card>
-      <!-- 配额进度（本租户配置了月度配额时显示） -->
-      <Card v-if="summary.data.value?.quotaConfigured" size="small">
-        <div class="flex flex-col gap-1">
-          <span class="text-sm opacity-60">
-            {{ $t('page.ai.usage.quotaTitle') }}
-          </span>
-          <Progress
-            :percent="quotaPercent"
-            :status="quotaExceeded ? 'exception' : 'normal'"
-            size="small"
-          />
-          <span class="text-xs opacity-60">
-            {{ summary.data.value?.monthTokens ?? 0 }} /
-            {{ summary.data.value?.quotaLimit ?? 0 }}
-          </span>
-        </div>
-      </Card>
-    </div>
-
-    <!-- 租户配额管理（仅平台管理员可保存成功；租户用户查询会被强制指向本租户） -->
-    <Card size="small" class="mb-4" :title="$t('page.ai.usage.quotaManage')">
-      <div class="flex flex-wrap items-center gap-3">
-        <InputNumber
-          v-model:value="quotaTenantId"
-          :min="1"
-          :placeholder="$t('page.ai.usage.tenantId')"
-          class="w-40"
-        />
-        <a-button :loading="queryingQuota" @click="handleQueryQuota">
-          {{ $t('page.ai.usage.quotaQuery') }}
-        </a-button>
-        <span v-if="quotaInfo" class="text-sm">
-          {{
-            quotaInfo.configured
-              ? $t('page.ai.usage.quotaConfigured', {
-                  limit: String(quotaInfo.monthlyTokenLimit ?? 0),
-                })
-              : $t('page.ai.usage.quotaUnlimited')
-          }}
-        </span>
-        <div class="flex items-center gap-2">
-          <InputNumber
-            v-model:value="quotaLimitInput"
-            :min="0"
-            :placeholder="$t('page.ai.usage.monthlyLimit')"
-            class="w-52"
-          />
-          <a-button
-            type="primary"
-            :loading="savingQuota"
-            @click="handleSaveQuota"
+    <div class="flex h-full flex-col gap-4">
+      <!-- 汇总 KPI 卡片（对齐 go-wind-admin 冷海蓝质感） -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div
+          class="flex items-center justify-between rounded-xl border border-border bg-card p-4 dark:border-[#243247] dark:bg-[#0f172a]/70"
+        >
+          <div>
+            <div class="text-muted-foreground mb-1.5 text-xs">
+              {{ $t('page.ai.usage.monthTokens') }}
+            </div>
+            <div class="font-mono text-2xl font-semibold tabular-nums text-blue-500 dark:text-blue-400">
+              {{ Number(summary.data.value?.monthTokens ?? 0).toLocaleString() }}
+            </div>
+          </div>
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-500 dark:text-blue-400"
           >
-            {{ $t('page.ai.usage.quotaSave') }}
-          </a-button>
-          <span class="text-xs opacity-60">
-            {{ $t('page.ai.usage.quotaHint') }}
-          </span>
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center justify-between rounded-xl border border-border bg-card p-4 dark:border-[#243247] dark:bg-[#0f172a]/70"
+        >
+          <div>
+            <div class="text-muted-foreground mb-1.5 text-xs">
+              {{ $t('page.ai.usage.monthCalls') }}
+            </div>
+            <div class="font-mono text-2xl font-semibold tabular-nums text-cyan-600 dark:text-cyan-400">
+              {{ Number(summary.data.value?.monthCalls ?? 0).toLocaleString() }}
+            </div>
+          </div>
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center justify-between rounded-xl border border-border bg-card p-4 dark:border-[#243247] dark:bg-[#0f172a]/70"
+        >
+          <div class="min-w-0 flex-1 pr-3">
+            <div class="text-muted-foreground mb-1.5 text-xs">
+              {{ $t('page.ai.usage.quotaTitle') }}
+            </div>
+            <template v-if="summary.data.value?.quotaConfigured">
+              <Progress
+                :percent="quotaPercent"
+                :status="quotaExceeded ? 'exception' : 'normal'"
+                size="small"
+              />
+              <div class="text-muted-foreground mt-1 font-mono text-xs tabular-nums">
+                {{ Number(summary.data.value?.monthTokens ?? 0).toLocaleString() }} /
+                {{ Number(summary.data.value?.quotaLimit ?? 0).toLocaleString() }}
+              </div>
+            </template>
+            <div v-else class="font-mono text-2xl font-semibold text-muted-foreground">
+              ∞
+            </div>
+          </div>
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-400/20 bg-slate-500/10 text-slate-500 dark:text-slate-400"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          </div>
         </div>
       </div>
-    </Card>
 
-    <Grid :table-title="$t('menu.ai.usage')">
-      <template #toolbar-tools>
-        <a-dropdown class="mr-2">
-          <a-button :loading="exporting">{{ $t('ui.button.exportAll') }}</a-button>
-          <template #overlay>
-            <a-menu @click="handleExportAll">
-              <a-menu-item key="csv">{{ $t('ui.button.exportFormatCsv') }}</a-menu-item>
-              <a-menu-item key="xlsx">{{ $t('ui.button.exportFormatXlsx') }}</a-menu-item>
-              <a-menu-divider />
-              <a-menu-item key="server-xlsx">{{ $t('page.auditExport.serverFull') }}</a-menu-item>
-            </a-menu>
+      <!-- 租户配额管理 -->
+      <Card size="small" :title="$t('page.ai.usage.quotaManage')">
+        <div class="flex flex-wrap items-center gap-3">
+          <InputNumber
+            v-model:value="quotaTenantId"
+            :min="1"
+            :placeholder="$t('page.ai.usage.tenantId')"
+            class="w-40"
+          />
+          <a-button :loading="queryingQuota" @click="handleQueryQuota">
+            {{ $t('page.ai.usage.quotaQuery') }}
+          </a-button>
+          <span v-if="quotaInfo" class="text-sm">
+            {{
+              quotaInfo.configured
+                ? $t('page.ai.usage.quotaConfigured', {
+                    limit: String(quotaInfo.monthlyTokenLimit ?? 0),
+                  })
+                : $t('page.ai.usage.quotaUnlimited')
+            }}
+          </span>
+          <div class="flex items-center gap-2">
+            <InputNumber
+              v-model:value="quotaLimitInput"
+              :min="0"
+              :placeholder="$t('page.ai.usage.monthlyLimit')"
+              class="w-52"
+            />
+            <a-button
+              type="primary"
+              :loading="savingQuota"
+              @click="handleSaveQuota"
+            >
+              {{ $t('page.ai.usage.quotaSave') }}
+            </a-button>
+            <span class="text-muted-foreground text-xs">
+              {{ $t('page.ai.usage.quotaHint') }}
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      <div class="min-h-0 flex-1">
+        <Grid :table-title="$t('menu.ai.usage')">
+          <template #toolbar-tools>
+            <a-dropdown class="mr-2">
+              <a-button :loading="exporting">{{ $t('ui.button.exportAll') }}</a-button>
+              <template #overlay>
+                <a-menu @click="handleExportAll">
+                  <a-menu-item key="csv">{{ $t('ui.button.exportFormatCsv') }}</a-menu-item>
+                  <a-menu-item key="xlsx">{{ $t('ui.button.exportFormatXlsx') }}</a-menu-item>
+                  <a-menu-divider />
+                  <a-menu-item key="server-xlsx">{{ $t('page.auditExport.serverFull') }}</a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
           </template>
-        </a-dropdown>
-      </template>
-    </Grid>
+        </Grid>
+      </div>
+    </div>
   </Page>
 </template>
