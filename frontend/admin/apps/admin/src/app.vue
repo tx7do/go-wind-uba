@@ -459,6 +459,48 @@ html.dark .ant-message .ant-message-notice-content {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
+/* 暗黑模式 Drawer / Card / Dropdown / Select 浮层 / vxe-table 统一冷海蓝表面 */
+html.dark .ant-drawer .ant-drawer-content {
+  background-color: #111827 !important;
+  color: #f8fafc !important;
+}
+html.dark .ant-drawer .ant-drawer-header,
+html.dark .ant-drawer .ant-drawer-footer {
+  border-color: #263349 !important;
+}
+html.dark .ant-drawer .ant-drawer-title {
+  color: #f8fafc !important;
+}
+html.dark .ant-drawer .ant-drawer-close {
+  color: #94a3b8 !important;
+}
+html.dark .ant-drawer .ant-drawer-close:hover {
+  color: #f8fafc !important;
+}
+
+html.dark .ant-select-dropdown,
+html.dark .ant-picker-dropdown .ant-picker-panel-container,
+html.dark .ant-dropdown .ant-dropdown-menu {
+  background-color: #161f30 !important;
+  border: 1px solid #263349 !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48) !important;
+}
+
+html.dark .ant-card {
+  background-color: #111827;
+  border-color: #1e2a3f;
+}
+
+html.dark .vxe-table--header-wrapper,
+html.dark .vxe-header--column {
+  background-color: #1f2937 !important;
+  color: #f8fafc !important;
+}
+html:not(.dark) .vxe-table--header-wrapper,
+html:not(.dark) .vxe-header--column {
+  background-color: #f4f7fb !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

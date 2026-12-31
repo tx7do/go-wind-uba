@@ -1,66 +1,88 @@
 <script lang="ts" setup>
 import type { ubaservicev1_GroupByResponse } from '#/generated/api/admin/service/v1';
 
-import { onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 import {
   EchartsUI,
   type EchartsUIType,
   useEcharts,
 } from '@vben/plugins/echarts';
+import { usePreferences } from '@vben/preferences';
 
 interface Props {
   data?: ubaservicev1_GroupByResponse;
 }
 
 const props = defineProps<Props>();
+const { isDark } = usePreferences();
 
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
-function render() {
-  const buckets = props.data?.buckets ?? [];
-  const data = buckets.map((b) => ({
-    name: b.label || 'unknown',
-    value: Number(b.value ?? 0),
-  }));
+const items = computed(() =>
+  (props.data?.buckets ?? [])
+    .map((b) => ({ name: b.label || 'unknown', value: Number(b.value ?? 0) }))
+    .filter((i) => i.value > 0),
+);
 
+const hasData = computed(() => items.value.length > 0);
+
+function render() {
+  if (!hasData.value) return;
   renderEcharts({
-    legend: { bottom: '2%', left: 'center' },
+    backgroundColor: 'transparent',
+    legend: {
+      bottom: 0,
+      left: 'center',
+      textStyle: { color: isDark.value ? '#94a3b8' : '#475569' },
+    },
     series: [
       {
-        animationDelay() {
-          return Math.random() * 100;
-        },
-        animationEasing: 'exponentialInOut',
-        animationType: 'scale',
         avoidLabelOverlap: false,
         color: [
-          '#5ab1ef',
-          '#b6a2de',
-          '#67e0e3',
-          '#2ec7c9',
-          '#fa8c16',
-          '#13c2c2',
+          '#3b82f6',
+          '#06b6d4',
+          '#8b5cf6',
+          '#10b981',
+          '#f59e0b',
+          '#ec4899',
         ],
-        data: data.length > 0 ? data : [{ name: '暂无数据', value: 1 }],
-        emphasis: { label: { fontSize: '12', fontWeight: 'bold', show: true } },
-        itemStyle: { borderRadius: 10, borderWidth: 2 },
+        data: items.value,
+        emphasis: {
+          label: { fontSize: 13, fontWeight: 'bold', show: true },
+        },
+        itemStyle: {
+          borderColor: isDark.value ? '#111827' : '#ffffff',
+          borderRadius: 6,
+          borderWidth: 2,
+        },
         label: { position: 'center', show: false },
         labelLine: { show: false },
-        name: props.data?.dimension ?? 'platform',
-        radius: ['40%', '65%'],
+        name: '平台',
+        radius: ['46%', '72%'],
+        center: ['50%', '44%'],
         type: 'pie',
       },
     ],
-    tooltip: { trigger: 'item' },
+    tooltip: {
+      backgroundColor: isDark.value ? '#161f30' : '#ffffff',
+      borderColor: isDark.value ? '#263349' : '#e5eaf2',
+      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a' },
+      trigger: 'item',
+    },
   });
 }
 
-onMounted(render);
-watch(() => props.data, render, { deep: true });
+onMounted(() => nextTick(render));
+watch([() => props.data, isDark], () => nextTick(render), { deep: true });
 </script>
 
 <template>
-  <EchartsUI ref="chartRef" />
+  <div v-if="hasData" class="h-full w-full">
+    <EchartsUI ref="chartRef" />
+  </div>
+  <div v-else class="flex h-full items-center justify-center">
+    <a-empty description="暂无平台数据" />
+  </div>
 </template>

@@ -39,8 +39,8 @@
 
   /* Used for success actions such as <message> */
 
-  --info: 180, 1.54%, 12.75%;
-  --info-foreground: 220, 4%, 58%;
+  --info: 219.23deg 37.14% 13.73%;
+  --info-foreground: 215deg 16% 62%;
 
   /* Used for success actions such as <message> */
 
@@ -93,12 +93,12 @@
 
   /* =============component & UI============= */
 
-  --sidebar: 222.34deg 10.43% 12.27%;
-  --sidebar-deep: 220deg 13.06% 9%;
+  --sidebar: 220.91deg 39.29% 10.98%;
+  --sidebar-deep: 222.86deg 38.89% 7.06%;
   --menu: var(--sidebar);
 
   /* header */
-  --header: 222.34deg 10.43% 12.27%;
+  --header: 220.91deg 39.29% 10.98%;
 
   color-scheme: dark;
 }

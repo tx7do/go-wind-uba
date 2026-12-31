@@ -229,3 +229,128 @@ VALUES
 --  12. 生命周期：1015(新)/1011(活跃)/1012(留存)/1013(流失)/1014(回流)
 --  13. PCU/在线：sessions_fact start/end_time 区间
 --  14. 点击热力图：click 事件带 click_x/click_y/page_url（home 页，用户1001/1002/1005）
+
+
+-- ============================================================
+-- 5. 对象维度表 gw_uba.objects_dim（商品/道具/内容对象）
+-- ============================================================
+INSERT INTO gw_uba.objects_dim
+  (object_id, tenant_id, object_type, object_name, category_path, price, currency, rarity, attributes, status, valid_from, valid_to, created_at, updated_at)
+VALUES
+  ('sku_101', 1, 'game_item', '月卡特权礼包', 'game/vip',      30.00,  'CNY', 'rare',      map('channel', 'appstore'), 'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now()),
+  ('sku_102', 1, 'game_item', '传说皮肤宝箱', 'game/skin',     128.00, 'CNY', 'legendary', map('season', 'S12'),       'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now()),
+  ('sku_103', 1, 'game_item', '钻石补给包',   'game/currency', 68.00,  'CNY', 'common',    map('bonus', '10%'),        'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now()),
+  ('sku_201', 1, 'product',   '年度会员年卡', 'saas/plan',     599.00, 'CNY', 'epic',      map('duration', '365d'),    'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now()),
+  ('sku_301', 1, 'article',   '增长实战专栏', 'content/course',199.00, 'CNY', 'rare',      map('lessons', '24'),       'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now()),
+  ('sku_401', 1, 'api',       '高级导出插件', 'tool/addon',    49.00,  'CNY', 'common',    map('version', '2.0'),      'online', now() - INTERVAL 30 DAY, now() + INTERVAL 365 DAY, now(), now());
+
+-- ============================================================
+-- 6. ID 映射表 gw_uba.id_mapping（设备 / 账号 / 第三方 ID 归一化）
+--    updated_date 为 MATERIALIZED 列，写入时省略
+-- ============================================================
+INSERT INTO gw_uba.id_mapping
+  (global_user_id, tenant_id, id_type, id_value, confidence, link_source, first_seen, last_seen, is_active, created_at, updated_at)
+VALUES
+  ('gu_1001', 1, 'device_id', 'dev_ios_1001',     1.0,  'login', now() - INTERVAL 3 DAY, now(), 1, now(), now()),
+  ('gu_1001', 1, 'user_id',   '1001',             1.0,  'login', now() - INTERVAL 3 DAY, now(), 1, now(), now()),
+  ('gu_1002', 1, 'device_id', 'dev_android_1002', 1.0,  'login', now() - INTERVAL 3 DAY, now(), 1, now(), now()),
+  ('gu_1002', 1, 'cookie',    'ck_1002',          0.95, 'bind',  now() - INTERVAL 2 DAY, now(), 1, now(), now()),
+  ('gu_1003', 1, 'device_id', 'dev_ios_1003',     1.0,  'login', now() - INTERVAL 4 DAY, now(), 1, now(), now()),
+  ('gu_1004', 1, 'device_id', 'dev_android_1004', 0.9,  'bind',  now() - INTERVAL 2 DAY, now(), 1, now(), now()),
+  ('gu_1005', 1, 'device_id', 'dev_web_1005',     1.0,  'login', now() - INTERVAL 2 DAY, now(), 1, now(), now());
+
+-- ============================================================
+-- 7. 用户标签明细 gw_uba.user_tags
+--    effective_date / expire_date 为 MATERIALIZED 列，写入时省略
+-- ============================================================
+INSERT INTO gw_uba.user_tags
+  (tenant_id, user_id, tag_id, tag_value, value_label, confidence, source, source_rule_id, effective_time, expire_time, is_active)
+VALUES
+  (1, 1001, 1, 'high_value', '高价值用户',   1.0,  'rule',  1, now(), now() + INTERVAL 90 DAY, 1),
+  (1, 1003, 1, 'whale',      '核心付费用户', 1.0,  'rule',  1, now(), now() + INTERVAL 90 DAY, 1),
+  (1, 1003, 2, 'high_risk',  '高风险账号',   0.9,  'model', 2, now(), now() + INTERVAL 30 DAY, 1),
+  (1, 1004, 2, 'high_risk',  '高风险账号',   0.95, 'model', 2, now(), now() + INTERVAL 30 DAY, 1),
+  (1, 1008, 1, 'high_value', '高价值用户',   1.0,  'rule',  1, now(), now() + INTERVAL 90 DAY, 1),
+  (1, 1006, 3, 'active',     '近7日活跃',    1.0,  'rule',  3, now(), now() + INTERVAL 60 DAY, 1),
+  (1, 1010, 3, 'active',     '近7日活跃',    1.0,  'rule',  3, now(), now() + INTERVAL 60 DAY, 1);
+
+-- ============================================================
+-- 8. 用户标签聚合表 gw_uba.user_tags_agg（AggregatingMergeTree）
+-- ============================================================
+INSERT INTO gw_uba.user_tags_agg
+  (tenant_id, tag_id, tag_value, stat_date, user_count, sample_users)
+SELECT
+  tenant_id,
+  tag_id,
+  tag_value,
+  today() AS stat_date,
+  uniqCombinedState(toUInt32(user_id)) AS user_count,
+  groupArraySampleState(1000)(toUInt32(user_id)) AS sample_users
+FROM gw_uba.user_tags
+WHERE tenant_id = 1
+GROUP BY tenant_id, tag_id, tag_value;
+
+-- ============================================================
+-- 9. 路径特征表 gw_uba.path_features
+--    event_date 为 MATERIALIZED 列，写入时省略
+-- ============================================================
+INSERT INTO gw_uba.path_features
+  (path_id, tenant_id, user_id, session_id, path_hash, first_event, last_event, path_length, first_3_events, last_3_events, is_converted, conversion_event, conversion_time, start_time, end_time, total_duration_ms, step_count)
+VALUES
+  ('pf_1001', 1, 1001, 'sess_1001', 'hash_p1', 'app_launch', 'pay_success',  6, ['app_launch','view_home','view_product'], ['add_to_cart','submit_order','pay_success'], 1, 'pay_success', now(),                         now() - INTERVAL 5 MINUTE,                    now(),                         300000, 6),
+  ('pf_1002', 1, 1002, 'sess_1002', 'hash_p2', 'app_launch', 'add_to_cart',  4, ['app_launch','view_home','view_product'], ['view_home','view_product','add_to_cart'],    0, '',            NULL,                          now() - INTERVAL 3 MINUTE,                    now(),                         180000, 4),
+  ('pf_1003', 1, 1003, 'sess_1003', 'hash_p1', 'app_launch', 'pay_success',  6, ['app_launch','view_home','view_product'], ['add_to_cart','submit_order','pay_success'], 1, 'pay_success', now() - INTERVAL 1 DAY,        now() - INTERVAL 1 DAY - INTERVAL 6 MINUTE,   now() - INTERVAL 1 DAY,        360000, 6),
+  ('pf_1004', 1, 1005, 'sess_1005', 'hash_p3', 'app_launch', 'view_product', 3, ['app_launch','view_home','view_product'], ['app_launch','view_home','view_product'],    0, '',            NULL,                          now() - INTERVAL 1 DAY - INTERVAL 2 MINUTE,   now() - INTERVAL 1 DAY,        120000, 3);
+
+-- ============================================================
+-- 10. 热门路径聚合表 gw_uba.popular_paths_daily（AggregatingMergeTree）
+-- ============================================================
+INSERT INTO gw_uba.popular_paths_daily
+  (tenant_id, stat_date, event_sequence, sequence_hash, support_count, unique_users, duration_sum, duration_count, conversion_sum, conversion_count)
+SELECT
+  1 AS tenant_id,
+  today() AS stat_date,
+  seq AS event_sequence,
+  hash AS sequence_hash,
+  cnt AS support_count,
+  uniqCombinedState(toUInt32(uid)) AS unique_users,
+  dur AS duration_sum,
+  cnt AS duration_count,
+  conv AS conversion_sum,
+  cnt AS conversion_count
+FROM (
+  SELECT ['app_launch','view_home','view_product','add_to_cart','submit_order','pay_success'] AS seq, 'hash_p1' AS hash, toUInt64(12) AS cnt, 1001 AS uid, 480000.0 AS dur, 8.0 AS conv
+  UNION ALL
+  SELECT ['app_launch','view_home','view_product','add_to_cart'],                                      'hash_p2',         toUInt64(28),        1002,        560000.0,        6.0
+  UNION ALL
+  SELECT ['app_launch','view_home','view_product'],                                                    'hash_p3',         toUInt64(45),        1003,        675000.0,        5.0
+)
+GROUP BY seq, hash, cnt, dur, conv;
+
+-- ============================================================
+-- 11. 会话日聚合表 gw_uba.sessions_agg_daily（AggregatingMergeTree）
+-- ============================================================
+INSERT INTO gw_uba.sessions_agg_daily
+  (tenant_id, stat_date, platform, session_count, unique_users, duration_sum, duration_count, bounce_sum, bounce_count, total_amount, p50_duration, p90_duration, p99_duration)
+SELECT
+  1 AS tenant_id,
+  today() AS stat_date,
+  platform,
+  cnt AS session_count,
+  uniqCombinedState(toUInt32(uid)) AS unique_users,
+  dur AS duration_sum,
+  cnt AS duration_count,
+  bnc AS bounce_sum,
+  cnt AS bounce_count,
+  amt AS total_amount,
+  quantileTimingState(0.5)(toUInt64(p_dur)) AS p50_duration,
+  quantileTimingState(0.9)(toUInt64(p_dur)) AS p90_duration,
+  quantileTimingState(0.99)(toUInt64(p_dur)) AS p99_duration
+FROM (
+  SELECT 'ios'     AS platform, toUInt64(18) AS cnt, 1001 AS uid, 5400.0 AS dur, toUInt64(3) AS bnc, toDecimal128(3180.00, 2) AS amt, 300 AS p_dur
+  UNION ALL
+  SELECT 'android',             toUInt64(14),        1002,        3920.0,        toUInt64(4),        toDecimal128(599.00, 2),         280
+  UNION ALL
+  SELECT 'web',                 toUInt64(9),         1010,        2250.0,        toUInt64(2),        toDecimal128(450.00, 2),         250
+)
+GROUP BY platform, cnt, dur, bnc, amt;

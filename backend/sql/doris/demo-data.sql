@@ -233,3 +233,97 @@ VALUES
 --  12. 生命周期：1015(新)/1011(活跃)/1012(留存)/1013(流失)/1014(回流)
 --  13. PCU/在线：sessions_fact start/end_time 区间
 --  14. 点击热力图：click 事件带 click_x/click_y/page_url（home 页，用户1001/1002/1005）
+
+
+-- ============================================================
+-- 5. 对象维度表 objects_dim（商品/道具/内容对象）
+-- ============================================================
+DELETE FROM objects_dim WHERE tenant_id = 1 AND object_id IN ('sku_101', 'sku_102', 'sku_103', 'sku_201', 'sku_301', 'sku_401');
+
+INSERT INTO objects_dim
+  (object_id, tenant_id, object_type, object_name, category_path, price, currency, rarity, attributes, status, valid_from, valid_to, created_at, updated_at)
+VALUES
+  ('sku_101', 1, 'game_item', '月卡特权礼包', 'game/vip',     30.00,  'CNY', 'rare',      {'channel':'appstore'}, 'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW()),
+  ('sku_102', 1, 'game_item', '传说皮肤宝箱', 'game/skin',    128.00, 'CNY', 'legendary', {'season':'S12'},       'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW()),
+  ('sku_103', 1, 'game_item', '钻石补给包',   'game/currency',68.00,  'CNY', 'common',    {'bonus':'10%'},        'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW()),
+  ('sku_201', 1, 'product',   '年度会员年卡', 'saas/plan',    599.00, 'CNY', 'epic',      {'duration':'365d'},    'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW()),
+  ('sku_301', 1, 'content',   '增长实战专栏', 'content/course',199.00,'CNY', 'rare',      {'lessons':'24'},       'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW()),
+  ('sku_401', 1, 'tool',      '高级导出插件', 'tool/addon',   49.00,  'CNY', 'common',    {'version':'2.0'},      'active', DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_ADD(CURDATE(), INTERVAL 365 DAY), NOW(), NOW());
+
+-- ============================================================
+-- 6. ID 映射表 id_mapping（设备 / 账号 / 第三方 ID 归一化）
+-- ============================================================
+DELETE FROM id_mapping WHERE tenant_id = 1 AND global_user_id IN ('gu_1001', 'gu_1002', 'gu_1003', 'gu_1004', 'gu_1005');
+
+INSERT INTO id_mapping
+  (global_user_id, tenant_id, id_type, id_value, confidence, link_source, first_seen, last_seen, is_active, created_at, updated_at)
+VALUES
+  ('gu_1001', 1, 'device_id',  'dev_ios_1001',      1.0, 'login', DATE_SUB(NOW(), INTERVAL 3 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1001', 1, 'account_id', 'acc_1001',          1.0, 'login', DATE_SUB(NOW(), INTERVAL 3 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1002', 1, 'device_id',  'dev_android_1002',  1.0, 'login', DATE_SUB(NOW(), INTERVAL 3 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1002', 1, 'open_id',    'wx_oid_1002',       0.95,'oauth', DATE_SUB(NOW(), INTERVAL 2 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1003', 1, 'device_id',  'dev_ios_1003',      1.0, 'login', DATE_SUB(NOW(), INTERVAL 4 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1004', 1, 'device_id',  'dev_android_1004',  0.9, 'bind',  DATE_SUB(NOW(), INTERVAL 2 DAY), NOW(), 1, NOW(), NOW()),
+  ('gu_1005', 1, 'device_id',  'dev_web_1005',      1.0, 'login', DATE_SUB(NOW(), INTERVAL 2 DAY), NOW(), 1, NOW(), NOW());
+
+-- ============================================================
+-- 7. 用户标签明细 user_tags
+-- ============================================================
+DELETE FROM user_tags WHERE tenant_id = 1 AND user_id BETWEEN 1001 AND 1010;
+
+INSERT INTO user_tags
+  (tenant_id, user_id, tag_id, expire_date, tag_value, value_label, confidence, source, source_rule_id, effective_time, expire_time, is_active, created_at, updated_at)
+VALUES
+  (1, 1001, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'high_value', '高价值用户', 1.0, 'rule', 1, NOW(), DATE_ADD(NOW(), INTERVAL 2 DAY), 1, NOW(), NOW()),
+  (1, 1003, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'whale',      '核心付费用户', 1.0, 'rule', 1, NOW(), DATE_ADD(NOW(), INTERVAL 2 DAY), 1, NOW(), NOW()),
+  (1, 1003, 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'high_risk',  '高风险账号', 0.9, 'risk', 2, NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 1, NOW(), NOW()),
+  (1, 1004, 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'high_risk',  '高风险账号', 0.95,'risk', 2, NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 1, NOW(), NOW()),
+  (1, 1008, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'high_value', '高价值用户', 1.0, 'rule', 1, NOW(), DATE_ADD(NOW(), INTERVAL 2 DAY), 1, NOW(), NOW()),
+  (1, 1006, 3, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'active',     '近7日活跃', 1.0, 'rule', 3, NOW(), DATE_ADD(NOW(), INTERVAL 2 DAY), 1, NOW(), NOW()),
+  (1, 1010, 3, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'active',     '近7日活跃', 1.0, 'rule', 3, NOW(), DATE_ADD(NOW(), INTERVAL 2 DAY), 1, NOW(), NOW());
+
+-- ============================================================
+-- 8. 标签聚合表 user_tags_agg
+-- ============================================================
+INSERT INTO user_tags_agg
+  (tenant_id, tag_id, tag_value, stat_date, user_count)
+VALUES
+  (1, 1, 'high_value', CURDATE(), 2),
+  (1, 1, 'whale',      CURDATE(), 1),
+  (1, 2, 'high_risk',  CURDATE(), 2),
+  (1, 3, 'active',     CURDATE(), 2);
+
+-- ============================================================
+-- 9. 热门转化路径表 popular_paths_daily
+-- ============================================================
+INSERT INTO popular_paths_daily
+  (tenant_id, stat_date, sequence_hash, event_sequence, support_count, unique_users, duration_sum, duration_count, conversion_sum, conversion_count)
+VALUES
+  (1, CURDATE(), 'hash_p1', ['app_launch', 'view_home', 'view_product', 'add_to_cart', 'submit_order', 'pay_success'], 12, hll_hash('u1001'), 480000, 12, 8, 12),
+  (1, CURDATE(), 'hash_p2', ['app_launch', 'view_home', 'view_product', 'add_to_cart'],                                  28, hll_hash('u1002'), 560000, 28, 6, 28),
+  (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'hash_p3', ['app_launch', 'view_home', 'view_product'],                       45, hll_hash('u1003'), 675000, 45, 5, 45);
+
+-- ============================================================
+-- 10. 会话日聚合表 sessions_agg_daily
+-- ============================================================
+INSERT INTO sessions_agg_daily
+  (tenant_id, stat_date, platform, session_count, unique_users, duration_sum, duration_count, bounce_sum, bounce_count, total_amount, duration_quantile)
+VALUES
+  (1, CURDATE(),                          'ios',     18, hll_hash('ios_u1'), 5400, 18, 3, 18, 3180.00, to_quantile_state(300, 2048)),
+  (1, CURDATE(),                          'android', 14, hll_hash('and_u1'), 3920, 14, 4, 14,  599.00, to_quantile_state(280, 2048)),
+  (1, CURDATE(),                          'web',      9, hll_hash('web_u1'), 2250,  9, 2,  9,  450.00, to_quantile_state(250, 2048)),
+  (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),'ios',     16, hll_hash('ios_u2'), 4800, 16, 2, 16, 1580.00, to_quantile_state(300, 2048)),
+  (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),'android', 12, hll_hash('and_u2'), 3240, 12, 3, 12,  199.00, to_quantile_state(270, 2048));
+
+-- ============================================================
+-- 11. 路径特征表 path_features
+-- ============================================================
+DELETE FROM path_features WHERE tenant_id = 1 AND path_id IN ('pf_1001', 'pf_1002', 'pf_1003', 'pf_1004');
+
+INSERT INTO path_features
+  (path_id, tenant_id, event_date, user_id, session_id, path_hash, first_event, last_event, path_length, first_3_events, last_3_events, is_converted, conversion_event, conversion_time, start_time, end_time, total_duration_ms, step_count)
+VALUES
+  ('pf_1001', 1, CURDATE(), 1001, 'sess_1001', 'hash_p1', 'app_launch', 'pay_success',  6, ['app_launch','view_home','view_product'], ['add_to_cart','submit_order','pay_success'], 1, 'pay_success', NOW(), DATE_SUB(NOW(), INTERVAL 5 MINUTE), NOW(), 300000, 6),
+  ('pf_1002', 1, CURDATE(), 1002, 'sess_1002', 'hash_p2', 'app_launch', 'add_to_cart',  4, ['app_launch','view_home','view_product'], ['view_home','view_product','add_to_cart'],    0, NULL,          NULL,  DATE_SUB(NOW(), INTERVAL 3 MINUTE), NOW(), 180000, 4),
+  ('pf_1003', 1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 1003, 'sess_1003', 'hash_p1', 'app_launch', 'pay_success', 6, ['app_launch','view_home','view_product'], ['add_to_cart','submit_order','pay_success'], 1, 'pay_success', DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 6 MINUTE), DATE_SUB(NOW(), INTERVAL 1 DAY), 360000, 6),
+  ('pf_1004', 1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 1005, 'sess_1005', 'hash_p3', 'app_launch', 'view_product',3, ['app_launch','view_home','view_product'], ['app_launch','view_home','view_product'],    0, NULL,          NULL,  DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 2 MINUTE), DATE_SUB(NOW(), INTERVAL 1 DAY), 120000, 3);

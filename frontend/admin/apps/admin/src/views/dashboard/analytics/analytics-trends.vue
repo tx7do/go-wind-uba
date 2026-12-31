@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import type { ubaservicev1_EventTrendResponse } from '#/generated/api/admin/service/v1';
 
-import { onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
+import { usePreferences } from '@vben/preferences';
 import {
   EchartsUI,
   type EchartsUIType,
@@ -16,59 +17,93 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const { isDark } = usePreferences();
 
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
+const hasData = computed(() => {
+  const pts = props.data?.points ?? [];
+  return pts.length > 0 && pts.some((p) => Number(p.value ?? 0) > 0);
+});
+
 function render() {
+  if (!hasData.value) return;
   const points = props.data?.points ?? [];
   const xData = points.map((p) =>
-    // protojson 将 int64 序列化为字符串，须转数字后才能按毫秒解析
-    dayjs(Number(p.timestamp ?? 0)).format('MM-DD HH:mm'),
+    dayjs(Number(p.timestamp ?? 0)).format('MM-DD'),
   );
   const yData = points.map((p) => Number(p.value ?? 0));
+  const axisColor = isDark.value ? '#64748b' : '#94a3b8';
+  const splitColor = isDark.value
+    ? 'rgba(148, 163, 184, 0.12)'
+    : 'rgba(15, 23, 42, 0.06)';
 
   renderEcharts({
-    grid: { bottom: 0, containLabel: true, left: '1%', right: '1%', top: '2%' },
+    backgroundColor: 'transparent',
+    grid: { bottom: 10, containLabel: true, left: 8, right: 16, top: 16 },
     series: [
       {
-        areaStyle: {},
+        areaStyle: {
+          color: {
+            colorStops: [
+              { color: 'rgba(0, 107, 230, 0.28)', offset: 0 },
+              { color: 'rgba(0, 107, 230, 0.01)', offset: 1 },
+            ],
+            type: 'linear',
+            x: 0,
+            x2: 0,
+            y: 0,
+            y2: 1,
+          },
+        },
         data: yData,
-        itemStyle: { color: '#5ab1ef' },
+        itemStyle: { color: '#3b82f6' },
+        lineStyle: { color: '#3b82f6', width: 2.5 },
+        name: '事件量',
+        showSymbol: points.length <= 14,
         smooth: true,
+        symbolSize: 6,
         type: 'line',
       },
     ],
     tooltip: {
-      axisPointer: { lineStyle: { color: '#019680', width: 1 } },
+      axisPointer: { lineStyle: { color: '#3b82f6', type: 'dashed', width: 1 } },
+      backgroundColor: isDark.value ? '#161f30' : '#ffffff',
+      borderColor: isDark.value ? '#263349' : '#e5eaf2',
+      textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a' },
       trigger: 'axis',
     },
     xAxis: {
+      axisLabel: { color: axisColor },
+      axisLine: { lineStyle: { color: splitColor } },
       axisTick: { show: false },
       boundaryGap: false,
       data: xData,
-      splitLine: { lineStyle: { type: 'solid', width: 1 }, show: true },
       type: 'category',
     },
-    yAxis: [
-      {
-        axisTick: { show: false },
-        splitArea: { show: true },
-        splitNumber: 4,
-        type: 'value',
-      },
-    ],
+    yAxis: {
+      axisLabel: { color: axisColor },
+      splitLine: { lineStyle: { color: splitColor, type: 'dashed' } },
+      splitNumber: 4,
+      type: 'value',
+    },
   });
 }
 
-onMounted(render);
+onMounted(() => nextTick(render));
 watch(
-  () => props.data,
-  render,
+  [() => props.data, isDark],
+  () => nextTick(render),
   { deep: true },
 );
 </script>
 
 <template>
-  <EchartsUI ref="chartRef" />
+  <div v-if="hasData" class="h-full w-full">
+    <EchartsUI ref="chartRef" />
+  </div>
+  <div v-else class="flex h-full flex-col items-center justify-center gap-2">
+    <a-empty description="当前周期暂无事件上报数据" />
+  </div>
 </template>
