@@ -35,30 +35,6 @@ function render() {
   if (!hasData.value) return;
   renderEcharts({
     backgroundColor: 'transparent',
-    graphic: [
-      {
-        style: {
-          fill: isDark.value ? '#f8fafc' : '#0f172a',
-          font: 'bold 22px ui-monospace, SFMono-Regular, Menlo, monospace',
-          text: String(total.value),
-          textAlign: 'center',
-        },
-        left: 'center',
-        top: '38%',
-        type: 'text',
-      },
-      {
-        style: {
-          fill: isDark.value ? '#64748b' : '#94a3b8',
-          font: '11px sans-serif',
-          text: '事件总量',
-          textAlign: 'center',
-        },
-        left: 'center',
-        top: '50%',
-        type: 'text',
-      },
-    ],
     legend: {
       bottom: 0,
       itemHeight: 8,
@@ -106,8 +82,18 @@ watch([() => props.data, isDark], () => nextTick(render), { deep: true });
 </script>
 
 <template>
-  <div v-if="hasData" class="h-full w-full">
+  <div v-if="hasData" class="relative h-full w-full">
     <EchartsUI ref="chartRef" />
+    <div
+      class="pointer-events-none absolute inset-x-0 top-[44%] flex -translate-y-1/2 flex-col items-center justify-center"
+    >
+      <span
+        class="text-foreground font-mono text-2xl font-bold leading-none tabular-nums"
+      >
+        {{ total }}
+      </span>
+      <span class="text-muted-foreground mt-1 text-[11px]">事件总量</span>
+    </div>
   </div>
   <div v-else class="flex h-full items-center justify-center">
     <a-empty description="暂无渠道数据" />

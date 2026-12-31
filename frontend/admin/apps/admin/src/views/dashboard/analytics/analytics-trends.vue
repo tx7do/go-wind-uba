@@ -73,8 +73,8 @@ function render() {
       borderColor: isDark.value ? '#263349' : '#e5eaf2',
       borderWidth: 1,
       extraCssText: isDark.value
-        ? 'box-shadow: 0 8px 24px rgba(0,0,0,0.5);'
-        : 'box-shadow: 0 8px 24px rgba(15,23,42,0.08);',
+        ? 'background:#161f30 !important;border:1px solid #263349 !important;color:#f8fafc !important;box-shadow:0 8px 24px rgba(0,0,0,0.55) !important;border-radius:8px !important;'
+        : 'background:#ffffff !important;border:1px solid #e5eaf2 !important;color:#0f172a !important;box-shadow:0 8px 24px rgba(15,23,42,0.08) !important;border-radius:8px !important;',
       textStyle: { color: isDark.value ? '#f8fafc' : '#0f172a', fontSize: 12 },
       trigger: 'axis',
     },
