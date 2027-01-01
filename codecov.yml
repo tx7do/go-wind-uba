@@ -1,0 +1,12 @@
+# Codecov reads this from the repository root; codecov-action runs from there too.
+#
+# Generated code is ~92% of the backend's statements and is never exercised by unit tests:
+#   api/gen/go            proto output (679 files)
+#   internal/data/ent     ent ORM output (558 files; mutation.go alone is 46k statements)
+# Counted in, they dragged the badge down to 1% while hand-written code sits at ~13%.
+#
+# The patterns carry a leading **/ because the Go cover profile records paths with the module
+# name as prefix (go-wind-uba/api/gen/go/...), not the path from the repository root.
+ignore:
+  - "**/api/gen/go/**"
+  - "**/internal/data/ent/**"
