@@ -2,9 +2,11 @@ package clickhouse
 
 import (
 	"context"
-	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
+	"os"
 	"testing"
 	"time"
+
+	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/stretchr/testify/assert"
@@ -16,12 +18,19 @@ import (
 )
 
 func newClickHouseTestClient() *clickhouseCrud.Client {
+	addr := os.Getenv("UBA_TEST_CH_ADDR")
+	if addr == "" {
+		addr = "localhost:9000"
+	}
 	cli, err := clickhouseCrud.NewClient(
-		clickhouseCrud.WithAddresses("localhost:9000"),
+		clickhouseCrud.WithAddresses(addr),
 		clickhouseCrud.WithDatabase("gw_uba"),
 		clickhouseCrud.WithUsername("default"),
 		clickhouseCrud.WithPassword("*Abcd123456"),
 		clickhouseCrud.WithScheme("native"),
+		// The native handshake waits on DialTimeout, not on the caller's context, so a port held by
+		// another service would otherwise stall the skip below for clickhouse-go's 30s default.
+		clickhouseCrud.WithDialTimeout(3*time.Second),
 	)
 	if err != nil {
 		return nil
@@ -30,13 +39,27 @@ func newClickHouseTestClient() *clickhouseCrud.Client {
 	return cli
 }
 
-func TestEventsFactRepo(t *testing.T) {
-	ctx := context.Background()
+// requireClickHouse returns a connected client, or skips the test: these tests write to a live
+// server and the CI runner has none. NewClient never dials, so the probe has to be explicit.
+func requireClickHouse(t *testing.T) *clickhouseCrud.Client {
+	t.Helper()
 
 	db := newClickHouseTestClient()
 	if db == nil {
 		t.Fatal("failed to create clickhouse client")
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := db.CheckConnection(ctx); err != nil {
+		t.Skipf("ClickHouse is not reachable (set UBA_TEST_CH_ADDR to override): %v", err)
+	}
+	return db
+}
+
+func TestEventsFactRepo(t *testing.T) {
+	ctx := context.Background()
+
+	db := requireClickHouse(t)
 
 	cfg := &conf.Bootstrap{}
 
