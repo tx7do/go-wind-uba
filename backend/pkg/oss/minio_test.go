@@ -1,8 +1,11 @@
 package oss
 
 import (
+	"context"
 	"fmt"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/stretchr/testify/assert"
@@ -14,12 +17,16 @@ import (
 )
 
 func createTestClient() *MinIOClient {
+	endpoint := os.Getenv("UBA_TEST_MINIO_ENDPOINT")
+	if endpoint == "" {
+		endpoint = "127.0.0.1:9001"
+	}
 	return NewMinIoClient(&conf.Bootstrap{
 		Oss: &conf.OSS{
 			Minio: &conf.OSS_MinIO{
-				Endpoint:     "127.0.0.1:9001",
-				UploadHost:   "127.0.0.1:9001",
-				DownloadHost: "127.0.0.1:9001",
+				Endpoint:     endpoint,
+				UploadHost:   endpoint,
+				DownloadHost: endpoint,
 				AccessKey:    "root",
 				SecretKey:    "*Abcd123456",
 			},
@@ -27,9 +34,23 @@ func createTestClient() *MinIOClient {
 	}, log.DefaultLogger)
 }
 
-func TestMinIoClient(t *testing.T) {
+// requireMinIO returns a client backed by a live server, or skips the test: these tests talk to
+// a real MinIO and the CI runner has none. The constructor never dials, so the probe is explicit.
+func requireMinIO(t *testing.T) *MinIOClient {
+	t.Helper()
+
 	cli := createTestClient()
 	assert.NotNil(t, cli)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, err := cli.GetClient().ListBuckets(ctx); err != nil {
+		t.Skipf("MinIO is not reachable (set UBA_TEST_MINIO_ENDPOINT to override): %v", err)
+	}
+	return cli
+}
+
+func TestMinIoClient(t *testing.T) {
+	cli := requireMinIO(t)
 
 	resp, err := cli.GetUploadPresignedUrl(t.Context(), &storageV1.GetUploadPresignedUrlRequest{
 		Method:        storageV1.GetUploadPresignedUrlRequest_Put,
@@ -42,8 +63,7 @@ func TestMinIoClient(t *testing.T) {
 }
 
 func TestListFile(t *testing.T) {
-	cli := createTestClient()
-	assert.NotNil(t, cli)
+	cli := requireMinIO(t)
 
 	req := &storageV1.ListOssFileRequest{
 		BucketName: trans.Ptr("users"),
@@ -56,8 +76,7 @@ func TestListFile(t *testing.T) {
 }
 
 func TestDownloadFile(t *testing.T) {
-	cli := createTestClient()
-	assert.NotNil(t, cli)
+	cli := requireMinIO(t)
 
 	resp, err := cli.DownloadFile(t.Context(), &storageV1.DownloadFileRequest{
 		Selector: &storageV1.DownloadFileRequest_StorageObject{

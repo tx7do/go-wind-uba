@@ -2,6 +2,7 @@ package doris
 
 import (
 	"context"
+	"os"
 	"testing"
 	"time"
 
@@ -17,24 +18,32 @@ import (
 	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
 )
 
-func newDorisTestClient() *dorisCrud.Client {
-	cli, err := dorisCrud.NewClient(
-		dorisCrud.WithDSN("root:@tcp(localhost:9030)/gw_uba?charset=utf8mb4&parseTime=True&loc=Local"),
-	)
-	if err != nil {
-		return nil
+func newDorisTestClient() (*dorisCrud.Client, error) {
+	dsn := os.Getenv("UBA_TEST_DORIS_DSN")
+	if dsn == "" {
+		// timeout caps the dial inside NewClient's Ping, so an unroutable host cannot hang the run.
+		dsn = "root:@tcp(localhost:9030)/gw_uba?charset=utf8mb4&parseTime=True&loc=Local&timeout=3s"
 	}
+	return dorisCrud.NewClient(dorisCrud.WithDSN(dsn))
+}
 
-	return cli
+// requireDoris returns a connected client, or skips the test: these tests write to a live
+// server and the CI runner has none. NewClient pings before returning, so an error here means
+// nothing answered.
+func requireDoris(t *testing.T) *dorisCrud.Client {
+	t.Helper()
+
+	db, err := newDorisTestClient()
+	if err != nil {
+		t.Skipf("Doris is not reachable (set UBA_TEST_DORIS_DSN to override): %v", err)
+	}
+	return db
 }
 
 func TestEventsFactRepo_Create(t *testing.T) {
 	ctx := context.Background()
 
-	db := newDorisTestClient()
-	if db == nil {
-		t.Fatal("failed to create doris client")
-	}
+	db := requireDoris(t)
 
 	cfg := &conf.Bootstrap{}
 
@@ -96,10 +105,7 @@ func TestEventsFactRepo_Create(t *testing.T) {
 func TestEventsFactRepo_List(t *testing.T) {
 	ctx := context.Background()
 
-	db := newDorisTestClient()
-	if db == nil {
-		t.Fatal("failed to create doris client")
-	}
+	db := requireDoris(t)
 
 	cfg := &conf.Bootstrap{}
 
