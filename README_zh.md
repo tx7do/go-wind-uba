@@ -4,19 +4,19 @@
 
 # GoWind UBA · 风行用户行为分析平台
 
+**开源用户行为分析平台：25+ 分析模型、可切换 ClickHouse / Apache Doris OLAP 引擎、内置 AI 助手——部署在你自己的基础设施上**
+
+[![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](./LICENSE)
+[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=Go)](https://go.dev/)
+[![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=Vue.js)](https://vuejs.org/)
+[![Kratos](https://img.shields.io/badge/Kratos-v2-00ADD8?style=flat-square)](https://go-kratos.dev/)
+[![Last Commit](https://img.shields.io/github/last-commit/tx7do/go-wind-uba?style=flat-square)](https://github.com/tx7do/go-wind-uba/commits/main)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](https://makeapullrequest.com)
+[![codecov](https://img.shields.io/codecov/c/github/tx7do/go-wind-uba?style=flat-square&logo=codecov)](https://codecov.io/gh/tx7do/go-wind-uba)
+
 [English](./README.md) | **中文** | [日本語](./README_ja.md)
 
 </div>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat-square&logo=Go" alt="Go Version" />
-  <img src="https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=Vue.js" alt="Vue Version" />
-  <img src="https://img.shields.io/badge/Kratos-v2-00ADD8?style=flat-square" alt="Kratos" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
-  <img src="https://img.shields.io/github/last-commit/tx7do/go-wind-uba?style=flat-square" alt="Last Commit" />
-  <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
-  <a href="https://codecov.io/gh/tx7do/go-wind-uba"><img src="https://img.shields.io/codecov/c/github/tx7do/go-wind-uba?style=flat-square&logo=codecov" alt="Codecov" /></a>
-</p>
 
 ---
 
