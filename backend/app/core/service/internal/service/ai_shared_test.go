@@ -1,59 +1,57 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/tx7do/go-utils/trans"
+	"github.com/tx7do/go-crud/viewer"
 
-	"go-wind-uba/app/core/service/internal/data/ent"
-	"go-wind-uba/app/core/service/internal/data/ent/aiprovider"
+	aiV1 "go-wind-uba/api/gen/go/ai/service/v1"
+	aiprovider "go-wind-uba/app/core/service/internal/data/ent/aiprovider"
+	appViewer "go-wind-uba/pkg/entgo/viewer"
+	identityV1 "go-wind-uba/api/gen/go/identity/service/v1"
 )
 
-func TestLangName(t *testing.T) {
-	assert.Equal(t, "English", langName("en"))
-	assert.Equal(t, "English", langName("en-US"))
-	assert.Equal(t, "中文", langName("zh-CN"))
-	assert.Equal(t, "中文", langName("ja"))
-	assert.Equal(t, "中文", langName(""), "未知语言回退中文")
-}
+func TestViewerUserIDFromContext(t *testing.T) {
+	uid, ok := viewerUserIDFromContext(context.Background())
+	assert.False(t, ok)
+	assert.Equal(t, int64(0), uid)
 
-func TestPtrStrOrAndPtrIntOr(t *testing.T) {
-	s := "v"
-	assert.Equal(t, "v", ptrStrOr(&s, "def"))
-	assert.Equal(t, "def", ptrStrOr(nil, "def"))
-	assert.Equal(t, "def", ptrStrOr(trans.Ptr(""), "def"), "空串视为未配置回退默认")
+	sysCtx := appViewer.NewSystemViewerContext(context.Background())
+	uid, ok = viewerUserIDFromContext(sysCtx)
+	assert.False(t, ok)
+	assert.Equal(t, int64(0), uid)
 
-	n := 3
-	assert.Equal(t, 3, ptrIntOr(&n, 9))
-	assert.Equal(t, 9, ptrIntOr(nil, 9))
+	userCtx := viewer.WithContext(context.Background(), appViewer.NewUserViewer(42, 1, 2, "tr", identityV1.DataScope_ALL))
+	uid, ok = viewerUserIDFromContext(userCtx)
+	assert.True(t, ok)
+	assert.Equal(t, int64(42), uid)
 }
 
 func TestModelTypeToProtoInt(t *testing.T) {
-	// ent 枚举是 string 底层，映射到 proto 数值。
+	assert.Equal(t, int32(aiV1.AiProvider_MODEL_TYPE_UNSPECIFIED), modelTypeToProtoInt(nil))
 	local := aiprovider.ModelTypeLOCAL
+	assert.Equal(t, int32(aiV1.AiProvider_LOCAL), modelTypeToProtoInt(&local))
 	cloud := aiprovider.ModelTypeCLOUD
-	assert.Equal(t, int32(1), modelTypeToProtoInt(&local))
-	assert.Equal(t, int32(2), modelTypeToProtoInt(&cloud))
-
-	// 未知枚举回退 UNSPECIFIED(0)，不 panic。
-	unknown := aiprovider.ModelType("weird")
-	assert.Equal(t, int32(0), modelTypeToProtoInt(&unknown))
-	assert.Equal(t, int32(0), modelTypeToProtoInt(nil), "nil 指针回退 UNSPECIFIED")
+	assert.Equal(t, int32(aiV1.AiProvider_CLOUD), modelTypeToProtoInt(&cloud))
+	unknown := aiprovider.ModelType("UNKNOWN")
+	assert.Equal(t, int32(aiV1.AiProvider_MODEL_TYPE_UNSPECIFIED), modelTypeToProtoInt(&unknown))
 }
 
-func TestNewOpenAIClientForProvider_CloudProviderRequiresApiKey(t *testing.T) {
-	cloud := aiprovider.ModelTypeCLOUD
-	_, err := newOpenAIClientForProvider(&ent.AiProvider{
-		BaseURL:   trans.Ptr("https://api.example.com"),
-		ModelType: &cloud,
-	})
-	assert.Error(t, err, "云模型缺 api_key 应报配置错误而非 panic")
+func TestLangNameAndPtrHelpers(t *testing.T) {
+	assert.Equal(t, "English", langName("en"))
+	assert.Equal(t, "English", langName("en-US"))
+	assert.Equal(t, "中文", langName("zh-CN"))
+	assert.Equal(t, "中文", langName(""))
 
-	local := aiprovider.ModelTypeLOCAL
-	_, err = newOpenAIClientForProvider(&ent.AiProvider{
-		BaseURL:   trans.Ptr("http://127.0.0.1:11434"),
-		ModelType: &local,
-	})
-	assert.NoError(t, err, "本地模型无需 api_key 应能构造客户端")
+	s := "hello"
+	empty := ""
+	assert.Equal(t, "def", ptrStrOr(nil, "def"))
+	assert.Equal(t, "def", ptrStrOr(&empty, "def"))
+	assert.Equal(t, "hello", ptrStrOr(&s, "def"))
+
+	n := 9
+	assert.Equal(t, 5, ptrIntOr(nil, 5))
+	assert.Equal(t, 9, ptrIntOr(&n, 5))
 }

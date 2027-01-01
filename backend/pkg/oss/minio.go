@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/minio/minio-go/v7"
+	"github.com/tx7do/go-utils/ossutil"
 	"github.com/tx7do/go-utils/timeutil"
 	"github.com/tx7do/go-utils/trans"
 
@@ -38,7 +39,7 @@ func NewMinIoClient(cfg *conf.Bootstrap, logger log.Logger) *MinIOClient {
 		log:        l,
 		conf:       cfg.Oss,
 		mc:         ossMinio.NewClient(cfg.Oss),
-		hmacSecret: staticHMACSecret,
+		hmacSecret: nil,
 	}
 }
 
@@ -89,13 +90,13 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 	if req.BucketName != nil {
 		bucketName = req.GetBucketName()
 	} else {
-		bucketName = ContentTypeToBucketName(req.GetContentType())
+		bucketName = ossutil.ContentTypeToBucketName(req.GetContentType())
 	}
 	if bucketName == "" {
-		bucketName = BucketFiles
+		bucketName = ossutil.BucketFiles
 	}
 
-	objectName, _ := JoinObjectName(req.GetContentType(), req.FileDirectory, req.FileName)
+	objectName, _ := ossutil.JoinObjectName(req.GetContentType(), req.FileDirectory, req.FileName)
 
 	expiry := defaultExpiryTime
 	if req.ExpireSeconds != nil {
@@ -122,10 +123,10 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 		}
 
 		uploadUrl = presignedURL.String()
-		uploadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
+		uploadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
 
-		downloadUrl = JoinObjectUrl(presignedURL.Host, bucketName, objectName)
-		downloadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
+		downloadUrl = ossutil.JoinObjectUrl(presignedURL.Host, bucketName, objectName)
+		downloadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
 		if !strings.HasPrefix(downloadUrl, presignedURL.Scheme) {
 			downloadUrl = presignedURL.Scheme + "://" + downloadUrl
 		}
@@ -144,10 +145,10 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 		}
 
 		uploadUrl = presignedURL.String()
-		uploadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
+		uploadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
 
-		downloadUrl = JoinObjectUrl(presignedURL.Host, bucketName, objectName)
-		uploadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
+		downloadUrl = ossutil.JoinObjectUrl(presignedURL.Host, bucketName, objectName)
+		uploadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
 		if !strings.HasPrefix(downloadUrl, presignedURL.Scheme) {
 			downloadUrl = presignedURL.Scheme + "://" + downloadUrl
 		}
@@ -211,23 +212,23 @@ func (c *MinIOClient) UploadFile(
 	}
 
 	if bucketName == "" {
-		bucketName = BucketFiles
+		bucketName = ossutil.BucketFiles
 	}
 
 	var ext string
 	if mimeType == "" {
-		mimeType, ext = DetectFileType(fileContent)
+		mimeType, ext = ossutil.DetectFileType(fileContent)
 	}
 	if ext == "" {
-		ext = ContentTypeToFileExtension(mimeType)
+		ext = ossutil.ContentTypeToFileExtension(mimeType)
 		//ext = ".bin"
 	}
 
 	if objectName == "" {
-		bucketName = ContentTypeToBucketName(mimeType)
-		objectName = GenerateObjectName("", fileContent, ext, GenerateFileNameTypeUUID)
+		bucketName = ossutil.ContentTypeToBucketName(mimeType)
+		objectName = ossutil.GenerateObjectName("", fileContent, ext, ossutil.GenerateFileNameTypeUUID)
 	} else {
-		ext = ExtractFileExtension(objectName)
+		ext = ossutil.ExtractFileExtension(objectName)
 	}
 	if mimeType == "" {
 		mimeType = DefaultContentType
@@ -256,8 +257,8 @@ func (c *MinIOClient) UploadFile(
 		return info, "", "", storageV1.ErrorUploadFailed("failed to upload fileContent")
 	}
 
-	downloadUrl := JoinObjectUrl(c.conf.Minio.DownloadHost, bucketName, objectName)
-	storagePath := JoinObjectUrl("", bucketName, objectName)
+	downloadUrl := ossutil.JoinObjectUrl(c.conf.Minio.DownloadHost, bucketName, objectName)
+	storagePath := ossutil.JoinObjectUrl("", bucketName, objectName)
 
 	return info, storagePath, downloadUrl, nil
 }
@@ -333,7 +334,7 @@ func (c *MinIOClient) getDownloadUrlWithStorageObjectPresigned(ctx context.Conte
 	}
 
 	downloadUrl := presignedURL.String()
-	downloadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
+	downloadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
 	if !strings.HasPrefix(downloadUrl, presignedURL.Scheme) {
 		downloadUrl = presignedURL.Scheme + "://" + downloadUrl
 	}
@@ -435,7 +436,7 @@ func (c *MinIOClient) downloadFileWithStorageObjectPresigned(ctx context.Context
 	}
 
 	downloadUrl := presignedURL.String()
-	downloadUrl = ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
+	downloadUrl = ossutil.ReplaceEndpointHost(downloadUrl, c.conf.Minio.DownloadHost, c.conf.Minio.Endpoint)
 	if !strings.HasPrefix(downloadUrl, presignedURL.Scheme) {
 		downloadUrl = presignedURL.Scheme + "://" + downloadUrl
 	}

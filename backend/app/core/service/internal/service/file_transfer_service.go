@@ -12,6 +12,7 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
+	"github.com/tx7do/go-utils/ossutil"
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
@@ -140,17 +141,17 @@ func (s *FileTransferService) directUploadFile(ctx context.Context, req *storage
 	}
 
 	if req.StorageObject.BucketName == nil {
-		req.StorageObject.BucketName = trans.Ptr(oss.ContentTypeToBucketName(req.GetMime()))
+		req.StorageObject.BucketName = trans.Ptr(ossutil.ContentTypeToBucketName(req.GetMime()))
 	}
 
 	if req.StorageObject.ObjectName == nil {
 		req.StorageObject.ObjectName = trans.Ptr(
-			oss.EnsureObjectName(
+			ossutil.EnsureObjectName(
 				req.GetStorageObject().GetFileDirectory(),
 				req.GetSourceFileName(),
 				req.GetMime(),
 				req.GetFile(),
-				oss.GenerateFileNameTypeUUID,
+				ossutil.GenerateFileNameTypeUUID,
 			),
 		)
 	}
@@ -203,16 +204,16 @@ func (s *FileTransferService) presignedUploadFile(ctx context.Context, req *stor
 	}
 
 	if req.StorageObject.BucketName == nil {
-		req.StorageObject.BucketName = trans.Ptr(oss.ContentTypeToBucketName(contentType))
+		req.StorageObject.BucketName = trans.Ptr(ossutil.ContentTypeToBucketName(contentType))
 	}
 	if req.StorageObject.ObjectName == nil {
 		req.StorageObject.ObjectName = trans.Ptr(
-			oss.EnsureObjectName(
+			ossutil.EnsureObjectName(
 				req.GetStorageObject().GetFileDirectory(),
 				req.GetSourceFileName(),
 				contentType,
 				req.GetFile(),
-				oss.GenerateFileNameTypeUUID,
+				ossutil.GenerateFileNameTypeUUID,
 			),
 		)
 	}

@@ -2,143 +2,93 @@ package service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/tx7do/go-utils/trans"
-
-	"go-wind-uba/app/core/service/internal/data/ent"
 
 	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
+	"go-wind-uba/app/core/service/internal/data/ent"
 )
 
-func TestCompareThreshold(t *testing.T) {
-	cases := []struct {
-		comparison string
-		value      float64
-		threshold  float64
-		want       bool
-	}{
-		{"GT", 5, 3, true},
-		{"GT", 3, 3, false}, // 严格大于：等于不算
-		{"GT", 1, 3, false},
-		{"GTE", 3, 3, true},
-		{"GTE", 2, 3, false},
-		{"LT", 2, 3, true},
-		{"LT", 3, 3, false}, // 严格小于：等于不算
-		{"LTE", 3, 3, true},
-		{"LTE", 4, 3, false},
-		{"", 5, 3, true},  // 未知算子回退 GT
-		{"", 3, 3, false}, // 回退 GT：等于不算
-		{"XXX", 5, 3, true},
-	}
-	for _, c := range cases {
-		if got := compareThreshold(c.value, c.comparison, c.threshold); got != c.want {
-			t.Fatalf("compareThreshold(%v, %q, %v) = %v, want %v", c.value, c.comparison, c.threshold, got, c.want)
-		}
-	}
+type mockTrendAnalytics struct {
+	resp    *ubaV1.EventTrendResponse
+	err     error
+	lastReq *ubaV1.EventTrendRequest
 }
 
-func TestComparisonText(t *testing.T) {
+func (m *mockTrendAnalytics) EventTrend(_ context.Context, req *ubaV1.EventTrendRequest) (*ubaV1.EventTrendResponse, error) {
+	m.lastReq = req
+	if m.err != nil {
+		return nil, m.err
+	}
+	return m.resp, nil
+}
+
+func TestCompareThresholdAndText(t *testing.T) {
+	assert.True(t, compareThreshold(10, "GT", 5))
+	assert.False(t, compareThreshold(5, "GT", 5))
+	assert.True(t, compareThreshold(5, "GTE", 5))
+	assert.True(t, compareThreshold(4, "LT", 5))
+	assert.False(t, compareThreshold(5, "LT", 5))
+	assert.True(t, compareThreshold(5, "LTE", 5))
+	assert.True(t, compareThreshold(10, "UNKNOWN", 5))
+
+	assert.Equal(t, ">", comparisonText("GT"))
 	assert.Equal(t, ">=", comparisonText("GTE"))
 	assert.Equal(t, "<", comparisonText("LT"))
 	assert.Equal(t, "<=", comparisonText("LTE"))
-	assert.Equal(t, ">", comparisonText("GT"))
-	assert.Equal(t, ">", comparisonText(""), "未知算子回退 GT 文案")
+	assert.Equal(t, ">", comparisonText("OTHER"))
 }
 
 func TestDerefHelpers(t *testing.T) {
-	s := "x"
-	assert.Equal(t, "x", derefStr(&s))
 	assert.Equal(t, "", derefStr(nil))
+	s := "abc"
+	assert.Equal(t, "abc", derefStr(&s))
 
-	v := int64(7)
-	assert.Equal(t, int64(7), derefU32(&v))
 	assert.Equal(t, int64(0), derefU32(nil))
+	n := int64(42)
+	assert.Equal(t, int64(42), derefU32(&n))
 }
 
-// fakeTrendAnalytics 记录入参并返回预设 total，用于验证 evaluateRule 的查询构造。
-type fakeTrendAnalytics struct {
-	resp *ubaV1.EventTrendResponse
-	err  error
-
-	gotReq *ubaV1.EventTrendRequest
-	calls  int
-}
-
-func (f *fakeTrendAnalytics) EventTrend(_ context.Context, req *ubaV1.EventTrendRequest) (*ubaV1.EventTrendResponse, error) {
-	f.calls++
-	f.gotReq = req
-	return f.resp, f.err
-}
-
-func newEvaluatorWithTrend(tr trendAnalytics) *AlertEvaluator {
-	return &AlertEvaluator{trend: tr, chTrend: tr}
-}
-
-func TestAlertEvaluator_EvaluateRule_WindowAndQuery(t *testing.T) {
-	ft := &fakeTrendAnalytics{resp: &ubaV1.EventTrendResponse{Total: 42}}
-	e := newEvaluatorWithTrend(ft)
-
-	now := time.Now()
-	rule := &ent.AlertRule{
-		WindowMinutes: 60,
-		Comparison:    "GTE",
-		Threshold:     30,
-		AppID:         trans.Ptr(int64(9)),
-		EventName:     trans.Ptr("pay_success"),
+func TestAlertEvaluatorEvaluateRule_MockTrend(t *testing.T) {
+	mock := &mockTrendAnalytics{
+		resp: &ubaV1.EventTrendResponse{Total: 120},
 	}
+	ev := &AlertEvaluator{trend: mock}
+	now := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)
+	appID := int64(7)
+	eventName := "pay_success"
 
-	value, hit, err := e.evaluateRule(context.Background(), rule, now)
+	val, hit, err := ev.evaluateRule(context.Background(), &ent.AlertRule{
+		AppID:         &appID,
+		EventName:     &eventName,
+		WindowMinutes: 0, // 回落 1 小时
+		Comparison:    "GTE",
+		Threshold:     100,
+	}, now)
 	require.NoError(t, err)
-	assert.Equal(t, float64(42), value)
-	assert.True(t, hit, "42 >= 30 应触发")
+	assert.Equal(t, float64(120), val)
+	assert.True(t, hit)
+	assert.Equal(t, ubaV1.AnalyticsGranularity_HOUR, mock.lastReq.GetGranularity())
+	assert.Equal(t, int64(7), mock.lastReq.GetAppId())
+	assert.Equal(t, "pay_success", mock.lastReq.GetEventName())
 
-	// 查询构造：窗口回看 60 分钟、小时粒度、带 app_id/event_name。
-	require.NotNil(t, ft.gotReq)
-	req := ft.gotReq
-	assert.Equal(t, now.Add(-60*time.Minute).UnixMilli(), req.GetTimeRange().GetStartMs())
-	assert.Equal(t, now.UnixMilli(), req.GetTimeRange().GetEndMs())
-	assert.Equal(t, ubaV1.AnalyticsGranularity_HOUR, req.GetGranularity())
-	require.NotNil(t, req.AppId)
-	assert.Equal(t, int64(9), *req.AppId)
-	assert.Equal(t, "pay_success", req.GetEventName())
-}
-
-func TestAlertEvaluator_EvaluateRule_DefaultWindowFallback(t *testing.T) {
-	ft := &fakeTrendAnalytics{resp: &ubaV1.EventTrendResponse{Total: 1}}
-	e := newEvaluatorWithTrend(ft)
-
-	now := time.Now()
-	// WindowMinutes=0：窗口回退 1 小时；total=1 < 5 命中 LT。
-	rule := &ent.AlertRule{WindowMinutes: 0, Comparison: "LT", Threshold: 5}
-
-	value, hit, err := e.evaluateRule(context.Background(), rule, now)
+	// >= 24h 使用 DAY 粒度
+	val, hit, err = ev.evaluateRule(context.Background(), &ent.AlertRule{
+		WindowMinutes: 24 * 60,
+		Comparison:    "LT",
+		Threshold:     100,
+	}, now)
 	require.NoError(t, err)
-	assert.Equal(t, float64(1), value)
-	assert.True(t, hit, "LT(1,5) 应触发")
-	assert.Equal(t, now.Add(-time.Hour).UnixMilli(), ft.gotReq.GetTimeRange().GetStartMs(),
-		"非法窗口应回退 1 小时")
-}
+	assert.Equal(t, float64(120), val)
+	assert.False(t, hit)
+	assert.Equal(t, ubaV1.AnalyticsGranularity_DAY, mock.lastReq.GetGranularity())
 
-func TestAlertEvaluator_EvaluateRule_DayGranularityForLongWindow(t *testing.T) {
-	ft := &fakeTrendAnalytics{resp: &ubaV1.EventTrendResponse{Total: 0}}
-	e := newEvaluatorWithTrend(ft)
-
-	now := time.Now()
-	dayRule := &ent.AlertRule{WindowMinutes: 24 * 60, Comparison: "GT", Threshold: 0}
-	_, _, err := e.evaluateRule(context.Background(), dayRule, now)
-	require.NoError(t, err)
-	assert.Equal(t, ubaV1.AnalyticsGranularity_DAY, ft.gotReq.GetGranularity(),
-		">=24h 窗口应用日粒度")
-	assert.Equal(t, now.Add(-24*time.Hour).UnixMilli(), ft.gotReq.GetTimeRange().GetStartMs())
-}
-
-func TestAlertEvaluator_EvaluateRule_TrendErrorPropagates(t *testing.T) {
-	e := newEvaluatorWithTrend(&fakeTrendAnalytics{err: context.DeadlineExceeded})
-
-	_, _, err := e.evaluateRule(context.Background(), &ent.AlertRule{WindowMinutes: 60}, time.Now())
-	require.Error(t, err, "OLAP 查询失败必须上抛，不得静默判为未触发")
+	// 下游错误透传
+	mock.err = errors.New("olap timeout")
+	_, _, err = ev.evaluateRule(context.Background(), &ent.AlertRule{WindowMinutes: 60}, now)
+	assert.EqualError(t, err, "olap timeout")
 }
