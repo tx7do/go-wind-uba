@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/github/last-commit/tx7do/go-wind-uba?style=flat-square" alt="Last Commit" />
   <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
+  <a href="https://codecov.io/gh/tx7do/go-wind-uba"><img src="https://img.shields.io/codecov/c/github/tx7do/go-wind-uba?style=flat-square&logo=codecov" alt="Codecov" /></a>
 </p>
 
 ---
