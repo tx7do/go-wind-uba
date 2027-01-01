@@ -16,6 +16,7 @@ import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
+  enableBoolList,
   enableBoolToColor,
   enableBoolToName,
   fetchListSegments,
@@ -33,7 +34,7 @@ const { mutateAsync: refreshSegment } = useRefreshSegment();
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -43,6 +44,25 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'description',
+      label: $t('page.segment.description'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'enabled',
+      label: $t('page.segment.enabled'),
+      componentProps: {
+        allowClear: true,
+        options: enableBoolList.value,
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -91,13 +111,14 @@ const gridOptions: VxeGridProps<Segment> = {
     {
       title: $t('page.segment.description'),
       field: 'description',
-      minWidth: 200,
+      minWidth: 280,
       align: 'left',
     },
     {
       title: $t('page.segment.userCount'),
       field: 'userCount',
       minWidth: 110,
+      slots: { default: 'userCount' },
     },
     {
       title: $t('page.segment.refreshIntervalMinutes'),
@@ -129,7 +150,7 @@ const gridOptions: VxeGridProps<Segment> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 180,
+      minWidth: 280,
     },
   ],
 };
@@ -213,8 +234,11 @@ async function handleDelete(row: any) {
       <template #userCount="{ row }">
         <a-badge
           :count="row.userCount"
-          :number-style="{ backgroundColor: '#1677ff' }"
           :max-count="9999999"
+          :number-style="{
+            backgroundColor: Number(row.userCount) > 0 ? '#1677ff' : '#475569',
+          }"
+          show-zero
         />
       </template>
       <template #enabled="{ row }">
@@ -225,21 +249,34 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideUsers)"
-          :title="$t('page.segment.viewUsers')"
           @click.stop="handleViewUsers(row)"
-        />
+        >
+          {{ $t('page.segment.viewUsers') }}
+        </a-button>
+        <a-popconfirm
+          :cancel-text="$t('ui.button.cancel')"
+          :ok-text="$t('ui.button.ok')"
+          :title="$t('page.segment.refreshConfirm')"
+          @confirm="handleRefresh(row)"
+        >
+          <a-button
+            type="link"
+            size="small"
+            :icon="h(LucideRefreshCw)"
+          >
+            {{ $t('page.segment.refresh') }}
+          </a-button>
+        </a-popconfirm>
         <a-button
           type="link"
-          :icon="h(LucideRefreshCw)"
-          :title="$t('page.segment.refresh')"
-          @click.stop="handleRefresh(row)"
-        />
-        <a-button
-          type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -250,7 +287,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

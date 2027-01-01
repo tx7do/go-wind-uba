@@ -15,7 +15,7 @@
   "permission": {
     "moduleName": "权限管理",
     "role": "角色管理",
-    "permission": "权限管理"
+    "permission": "权限点"
   },
   "opm": {
     "moduleName": "组织人员",
@@ -57,7 +57,7 @@
     "basic": "基础分析",
     "insight": "深度洞察",
     "game": "游戏专项",
-    "session": "会话分析",
+    "session": "会话明细",
     "eventTrend": "事件趋势",
     "funnel": "漏斗分析",
     "retention": "留存分析",
@@ -79,7 +79,7 @@
     "pathSankey": "转化路径",
     "levelAnalysis": "关卡分析",
     "whaleTier": "付费分层",
-    "ltv": "LTV 生命周期价值",
+    "ltv": "LTV 价值",
     "serverRetention": "滚服留存",
     "onlineStats": "在线统计",
     "economy": "经济系统"
@@ -116,7 +116,7 @@
     "moduleName": "风控管理",
     "event": "风险事件",
     "rule": "风险规则",
-    "webhook": "网络钩子"
+    "webhook": "Webhook"
   },
   "tag": {
     "moduleName": "标签管理",
@@ -138,7 +138,7 @@
     "moduleName": "定时报告"
   },
   "featureFlag": {
-    "moduleName": "功能开关 / AB实验"
+    "moduleName": "开关与实验"
   },
   "sqlConsole": {
     "moduleName": "自助查询"
@@ -146,8 +146,8 @@
   "notification": {
     "moduleName": "通知管理",
     "channels": "通知渠道",
-    "rules": "通知路由规则",
-    "deliveries": "通知投递记录",
+    "rules": "路由规则",
+    "deliveries": "投递记录",
     "templates": "通知模板"
   },
   "campaign": {
@@ -160,7 +160,7 @@
     "moduleName": "会话回放"
   },
   "importJob": {
-    "moduleName": "历史数据导入"
+    "moduleName": "数据导入"
   },
   "ai": {
     "moduleName": "AI 助手",

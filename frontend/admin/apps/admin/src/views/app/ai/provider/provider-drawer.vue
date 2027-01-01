@@ -219,13 +219,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen: boolean) {
+  async onOpenChange(isOpen: boolean) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      if (!data.value?.create && data.value?.row) {
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else if (data.value?.row) {
         // 密钥不回显（后端从不返回明文），编辑时空值表示不修改
         const { apiKey: _apiKey, ...rest } = data.value.row;
-        baseFormApi.setValues(rest);
+        const mt = String(rest.modelType ?? '').toUpperCase();
+        if (mt === 'LOCAL' || mt === 'MODEL_TYPE_LOCAL' || mt === 'OLLAMA' || rest.modelType === 1 || rest.modelType === '1') {
+          rest.modelType = 1;
+        } else if (mt === 'CLOUD' || mt === 'MODEL_TYPE_CLOUD' || mt === 'OPENAI' || rest.modelType === 2 || rest.modelType === '2') {
+          rest.modelType = 2;
+        }
+        await baseFormApi.setValues(rest);
       }
     }
   },

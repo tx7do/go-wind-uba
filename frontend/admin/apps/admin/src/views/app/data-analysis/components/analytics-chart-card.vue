@@ -8,6 +8,8 @@ import {
   useEcharts,
 } from '@vben/plugins/echarts';
 
+import { $t } from '#/locales';
+
 interface Props {
   /** 图表配置；变化时自动重渲染 */
   height?: string;
@@ -54,7 +56,7 @@ watch(
       v-if="!loading && !option"
       class="text-muted-foreground flex h-full items-center justify-center"
     >
-      {{ '暂无数据' }}
+      {{ $t('page.analytics.noData') }}
     </div>
   </AnalysisChartCard>
 </template>

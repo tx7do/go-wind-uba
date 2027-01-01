@@ -6,6 +6,7 @@ import { h } from 'vue';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import { LucideTrash2 } from '@vben/icons';
+import { XCircle } from 'lucide-vue-next';
 
 import { notification } from 'ant-design-vue';
 
@@ -21,6 +22,10 @@ import ImportDrawer from './import-drawer.vue';
 
 const { mutateAsync: deleteJob } = useDeleteImportJob();
 const { mutateAsync: cancelJob } = useCancelImportJob();
+
+function normalizeStatus(status?: string): string {
+  return (status || '').replace(/^IMPORT_JOB_STATUS_/, '');
+}
 
 const statusColor: Record<string, string> = {
   PENDING: 'processing',
@@ -42,7 +47,7 @@ const statusText: Record<string, string> = {
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -52,6 +57,28 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'appId',
+      label: $t('page.importJob.appId'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'status',
+      label: $t('ui.table.status'),
+      componentProps: {
+        allowClear: true,
+        options: Object.entries(statusText).map(([value, key]) => ({
+          label: $t(key),
+          value,
+        })),
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -135,7 +162,7 @@ const gridOptions: VxeGridProps<ImportJob> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 140,
+      minWidth: 160,
     },
   ],
 };
@@ -191,27 +218,40 @@ async function handleDelete(row: any) {
         </a-button>
       </template>
       <template #status="{ row }">
-        <a-tag :color="statusColor[row.status as string] || 'default'">
-          {{ (row.status && statusText[row.status as string]) ? $t(statusText[row.status as string]!) : (row.status ?? '') }}
+        <a-tag :color="statusColor[normalizeStatus(row.status)] || 'default'">
+          {{
+            normalizeStatus(row.status) && statusText[normalizeStatus(row.status)]
+              ? $t(statusText[normalizeStatus(row.status)]!)
+              : (row.status ?? '')
+          }}
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
-          v-if="['PENDING', 'RUNNING'].includes(row.status)"
-          size="small"
-          type="link"
-          danger
-          @click.stop="handleCancel(row)"
+        <a-popconfirm
+          v-if="['PENDING', 'RUNNING'].includes(normalizeStatus(row.status))"
+          :cancel-text="$t('ui.button.cancel')"
+          :ok-text="$t('ui.button.ok')"
+          :title="$t('page.importJob.cancelConfirm')"
+          @confirm="handleCancel(row)"
         >
-          {{ $t('page.importJob.cancel') }}
-        </a-button>
+          <a-button
+            size="small"
+            type="link"
+            danger
+            :icon="h(XCircle)"
+          >
+            {{ $t('page.importJob.cancel') }}
+          </a-button>
+        </a-popconfirm>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
           :title="$t('ui.text.do_you_want_delete', { moduleName: $t('menu.importJob.moduleName') })"
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

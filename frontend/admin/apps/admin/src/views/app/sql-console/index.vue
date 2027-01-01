@@ -25,10 +25,9 @@ const editorRef = ref<InstanceType<typeof CodeEditor>>();
 
 const tableColumns = computed(() =>
   (result.value?.columns || []).map((name) => ({
+    field: name,
+    minWidth: 120,
     title: name,
-    dataIndex: name,
-    key: name,
-    ellipsis: true,
   })),
 );
 
@@ -148,13 +147,16 @@ function handleExport() {
           {{ $t('page.analytics.exportCsv') }}
         </a-button>
       </template>
-      <a-table
+      <vxe-grid
         v-if="result"
-        :data-source="tableData"
+        :column-config="{ resizable: true }"
         :columns="tableColumns"
-        :pagination="{ pageSize: 20, showSizeChanger: false }"
-        :scroll="{ x: 'max-content' }"
-        row-key="__row"
+        :data="tableData"
+        :max-height="460"
+        :row-config="{ keyField: '__row' }"
+        border="inner"
+        round
+        show-overflow
         size="small"
       />
       <a-empty v-else :description="$t('page.sqlConsole.emptyResult')" />

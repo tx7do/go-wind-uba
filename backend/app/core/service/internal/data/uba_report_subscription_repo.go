@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/jinzhu/copier"
 	"github.com/tx7do/go-utils/copierutil"
 	"github.com/tx7do/go-utils/mapper"
 	"github.com/tx7do/go-utils/timeutil"
@@ -66,6 +67,30 @@ func (r *ReportSubscriptionRepo) init() {
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
 	r.mapper.AppendConverters(r.channelConverter.NewConverterPair())
+	r.mapper.AppendConverters([]copier.TypeConverter{
+		{
+			SrcType: []string{},
+			DstType: []ubaV1.ReportChannel{},
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.([]string)
+				if !ok {
+					return []ubaV1.ReportChannel(nil), nil
+				}
+				return reportChannelToDTO(s), nil
+			},
+		},
+		{
+			SrcType: []ubaV1.ReportChannel{},
+			DstType: []string{},
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.([]ubaV1.ReportChannel)
+				if !ok {
+					return []string(nil), nil
+				}
+				return reportChannelToEntity(s), nil
+			},
+		},
+	})
 }
 
 func reportChannelToEntity(src []ubaV1.ReportChannel) []string {

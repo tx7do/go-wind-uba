@@ -16,6 +16,7 @@ import { notification } from 'ant-design-vue';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { $t } from '#/locales';
 import {
+  enableBoolList,
   enableBoolToColor,
   enableBoolToName,
   fetchListFeatureFlags,
@@ -28,7 +29,7 @@ import FlagResultDrawer from './flag-result-drawer.vue';
 const { mutateAsync: deleteFlag } = useDeleteFeatureFlag();
 
 const formOptions = {
-  collapsed: false,
+  collapsed: true,
   showCollapseButton: true,
   submitOnEnter: true,
   schema: [
@@ -39,6 +40,34 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'name',
+      label: $t('page.featureFlag.name'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'goalEventName',
+      label: $t('page.featureFlag.goalEventName'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'enabled',
+      label: $t('page.featureFlag.enabled'),
+      componentProps: {
+        allowClear: true,
+        options: enableBoolList.value,
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -128,7 +157,7 @@ const gridOptions: VxeGridProps<FeatureFlag> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 160,
+      minWidth: 230,
     },
   ],
 };
@@ -212,15 +241,20 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFlaskConical)"
-          :title="$t('page.featureFlag.viewResult')"
           @click.stop="handleViewResult(row)"
-        />
+        >
+          {{ $t('page.featureFlag.viewResult') }}
+        </a-button>
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -231,7 +265,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

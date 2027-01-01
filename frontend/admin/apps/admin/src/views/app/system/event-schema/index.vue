@@ -2,7 +2,10 @@
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 import type { ubaservicev1_EventSchema as EventSchema } from '#/generated/api/admin/service/v1';
 
+import { h } from 'vue';
+
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
 
 import { notification } from 'ant-design-vue';
 
@@ -22,7 +25,7 @@ const { mutateAsync: deleteEventSchema } = useDeleteEventSchema();
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -111,7 +114,7 @@ const gridOptions: VxeGridProps<EventSchema> = {
     {
       title: $t('ui.table.action'),
       field: 'action',
-      minWidth: 140,
+      minWidth: 160,
       fixed: 'right',
       slots: { default: 'action' },
     },
@@ -176,15 +179,31 @@ async function handleDelete(row: EventSchema) {
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button type="link" size="small" @click="handleEdit(row)">
-          {{ $t('ui.button.edit') }}
+        <a-button
+          type="link"
+          size="small"
+          :icon="h(LucideFilePenLine)"
+          @click="handleEdit(row)"
+        >
+          {{ $t('common.edit') }}
         </a-button>
         <a-popconfirm
-          :title="$t('ui.notification.delete_confirm')"
+          :cancel-text="$t('ui.button.cancel')"
+          :ok-text="$t('ui.button.ok')"
+          :title="
+            $t('ui.text.do_you_want_delete', {
+              moduleName: $t('menu.developer.eventSchema'),
+            })
+          "
           @confirm="handleDelete(row)"
         >
-          <a-button type="link" danger size="small">
-            {{ $t('ui.button.delete') }}
+          <a-button
+            type="link"
+            danger
+            size="small"
+            :icon="h(LucideTrash2)"
+          >
+            {{ $t('common.delete') }}
           </a-button>
         </a-popconfirm>
       </template>

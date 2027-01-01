@@ -1,3 +1,5 @@
+import type { App } from 'vue';
+
 import type { SetupVxeTable } from './types';
 
 import { defineComponent, watch } from 'vue';
@@ -100,14 +102,15 @@ export function initVxeTable() {
   isInit = true;
 }
 
-export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
-  const { configVxeTable, useVbenForm } = setupOptions;
+let isPrefsBound = false;
 
-  initVxeTable();
-  useTableForm = useVbenForm;
+function bindVxePreferences() {
+  if (isPrefsBound) {
+    return;
+  }
+  isPrefsBound = true;
 
   const preference = usePreferences();
-
   const localMap = {
     'zh-CN': zhCN,
     'en-US': enUS,
@@ -124,6 +127,25 @@ export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
       immediate: true,
     },
   );
+}
+
+export function registerVxeTableComponents(app: App) {
+  initVxeTable();
+  bindVxePreferences();
+  app
+    .component('VxeTable', VxeTable)
+    .component('VxeColumn', VxeColumn)
+    .component('VxeColgroup', VxeColgroup)
+    .component('VxeGrid', VxeGrid)
+    .component('VxeToolbar', VxeToolbar);
+}
+
+export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
+  const { configVxeTable, useVbenForm } = setupOptions;
+
+  initVxeTable();
+  bindVxePreferences();
+  useTableForm = useVbenForm;
 
   extendsDefaultFormatter(VxeUI);
 

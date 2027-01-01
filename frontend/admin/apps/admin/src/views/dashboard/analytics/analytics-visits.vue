@@ -113,9 +113,9 @@ watch([() => props.data, isDark], () => nextTick(render), { deep: true });
 
 <template>
   <div v-if="hasData" class="h-full w-full">
-    <EchartsUI ref="chartRef" />
+    <EchartsUI ref="chartRef" height="100%" width="100%" />
   </div>
   <div v-else class="flex h-full flex-col items-center justify-center gap-2">
-    <a-empty description="当前周期暂无活跃用户数据" />
+    <a-empty :description="$t('page.analytics.noActiveUsersInRange')" />
   </div>
 </template>

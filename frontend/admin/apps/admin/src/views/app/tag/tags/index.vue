@@ -14,7 +14,7 @@ import { $t } from '#/locales';
 import { PaginationQuery, enableBoolToColor, enableBoolToName, fetchListTagDefinitions, tagCategoryDict, tagCategoryToColor, tagCategoryToName, tagTypeDict, tagTypeToColor, tagTypeToName, useDeleteTagDefinition } from '#/api';
 import TagDrawer from './tag-drawer.vue';
 const formOptions = {
-  collapsed: false,
+  collapsed: true,
   showCollapseButton: true,
   submitOnEnter: true,
   schema: [
@@ -147,7 +147,7 @@ const gridOptions: VxeGridProps<TagDefinition> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 120,
+      minWidth: 160,
     },
   ],
 };
@@ -225,21 +225,32 @@ function handleEdit(row: any) {
         </a-tag>
       </template>
       <template #isSystem="{ row }">
-        <a-tag :color="enableBoolToColor(row.isSystem)">
-          {{ enableBoolToName(row.isSystem) }}
+        <a-tag :color="row.isSystem ? 'blue' : 'default'">
+          {{
+            row.isSystem
+              ? $t('page.analytics.boolYes')
+              : $t('page.analytics.boolNo')
+          }}
         </a-tag>
       </template>
       <template #isDynamic="{ row }">
-        <a-tag :color="enableBoolToColor(row.isDynamic)">
-          {{ enableBoolToName(row.isDynamic) }}
+        <a-tag :color="row.isDynamic ? 'processing' : 'default'">
+          {{
+            row.isDynamic
+              ? $t('page.analytics.boolYes')
+              : $t('page.analytics.boolNo')
+          }}
         </a-tag>
       </template>
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -250,7 +261,9 @@ function handleEdit(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

@@ -8,8 +8,8 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { $t } from '#/locales';
 import { PaginationQuery, enableBoolToColor, enableBoolToName, fetchListIDMappings, idMappingIdTypeToColor, idTypeDict, idTypeToName } from '#/api';
 const formOptions = {
-  collapsed: true,
-  showCollapseButton: true,
+  collapsed: false,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -125,6 +125,17 @@ const gridOptions: VxeGridProps<IDMapping> = {
 
 const gridEvents: VxeGridListeners<IDMapping> = {};
 
+const fallbackIdTypeLabel: Record<string, string> = {
+  account_id: '账号ID',
+  open_id: 'OpenID',
+};
+
+function displayIdType(type?: string): string {
+  const mapped = idTypeToName(type);
+  if (mapped && mapped !== type) return mapped;
+  return (type && fallbackIdTypeLabel[type]) || mapped || type || '-';
+}
+
 const [Grid] = useVbenVxeGrid({
   gridOptions,
   formOptions,
@@ -137,12 +148,16 @@ const [Grid] = useVbenVxeGrid({
     <Grid :table-title="$t('menu.tag.ids')">
       <template #idType="{ row }">
         <a-tag :color="idMappingIdTypeToColor(row.idType)">
-          {{ idTypeToName(row.idType) }}
+          {{ displayIdType(row.idType) }}
         </a-tag>
       </template>
       <template #isActive="{ row }">
-        <a-tag :color="enableBoolToColor(row.isActive)">
-          {{ enableBoolToName(row.isActive) }}
+        <a-tag :color="row.isActive ? 'success' : 'default'">
+          {{
+            row.isActive
+              ? $t('page.analytics.boolYes')
+              : $t('page.analytics.boolNo')
+          }}
         </a-tag>
       </template>
     </Grid>

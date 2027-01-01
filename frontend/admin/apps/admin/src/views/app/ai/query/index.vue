@@ -28,11 +28,11 @@ interface Round {
   loading: boolean;
 }
 
-const sampleQuestions = [
-  '近 7 天每天的活跃用户数和事件总数是多少？',
-  '按平台统计最近 7 天的事件分布',
-  '列出触发次数最多的 Top 10 事件',
-];
+const sampleQuestions = computed(() => [
+  $t('page.ai.query.sample1'),
+  $t('page.ai.query.sample2'),
+  $t('page.ai.query.sample3'),
+]);
 
 const question = ref('');
 const withAnswer = ref(true);

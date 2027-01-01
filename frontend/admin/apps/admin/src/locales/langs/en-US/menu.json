@@ -57,7 +57,7 @@
     "basic": "Basic Analytics",
     "insight": "Deep Insights",
     "game": "Game Analytics",
-    "session": "Session Analysis",
+    "session": "Session List",
     "eventTrend": "Event Trend",
     "funnel": "Funnel Analysis",
     "retention": "Retention Analysis",
@@ -138,7 +138,7 @@
     "moduleName": "Scheduled Reports"
   },
   "featureFlag": {
-    "moduleName": "Feature Flags / A/B"
+    "moduleName": "Flags & A/B"
   },
   "sqlConsole": {
     "moduleName": "SQL Console"

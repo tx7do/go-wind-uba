@@ -15,6 +15,7 @@ import (
 	clickhouseData "go-wind-uba/app/core/service/internal/data/clickhouse"
 	dorisData "go-wind-uba/app/core/service/internal/data/doris"
 	"go-wind-uba/app/core/service/internal/data/ent"
+	appViewer "go-wind-uba/pkg/entgo/viewer"
 
 	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
 )
@@ -126,6 +127,7 @@ func (s *TagEngine) tick(ctx context.Context) {
 		}
 	}
 
+	ctx = appViewer.NewSystemViewerContext(ctx)
 	defs, err := s.tagDefRepo.ListDueDynamicTags(ctx, time.Now())
 	if err != nil {
 		s.log.Errorf("list due dynamic tags failed: %s", err.Error())

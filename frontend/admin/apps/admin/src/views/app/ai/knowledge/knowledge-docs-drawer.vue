@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { LucideTrash2 } from '@vben/icons';
 import { $t } from '@vben/locales';
 
 import {
@@ -9,7 +10,6 @@ import {
   message,
   notification,
   Select,
-  Table,
   Textarea,
   Upload,
 } from 'ant-design-vue';
@@ -56,26 +56,26 @@ const { mutateAsync: searchKnowledge } = useSearchAiKnowledge();
 
 const { mutateAsync: deleteDoc } = useDeleteAiDoc();
 
-const docColumns = computed(() => [
-  { title: $t('page.ai.docs.name'), dataIndex: 'name', key: 'name' },
-  {
-    title: $t('page.ai.docs.chunkCount'),
-    dataIndex: 'chunkCount',
-    key: 'chunkCount',
-    width: 90,
-  },
-  {
-    title: $t('page.ai.docs.status'),
-    dataIndex: 'status',
-    key: 'status',
-    width: 100,
-  },
-  {
-    title: $t('ui.table.action'),
-    key: 'action',
-    width: 90,
-  },
-]);
+function docStatusColor(status?: string): string {
+  const s = (status || '').toUpperCase();
+  if (s === 'READY' || s === 'INDEXED') return 'success';
+  if (s === 'PENDING' || s === 'INDEXING') return 'processing';
+  return 'error';
+}
+
+const docStatusKeyMap: Record<string, string> = {
+  FAILED: 'page.ai.docs.statusMap.FAILED',
+  INDEXED: 'page.ai.docs.statusMap.INDEXED',
+  INDEXING: 'page.ai.docs.statusMap.INDEXING',
+  PENDING: 'page.ai.docs.statusMap.PENDING',
+  READY: 'page.ai.docs.statusMap.READY',
+};
+
+function docStatusLabel(status?: string): string {
+  const s = (status || '').toUpperCase();
+  const key = docStatusKeyMap[s];
+  return key ? $t(key) : status || '-';
+}
 
 const title = computed(() => {
   const baseName = row.value?.row?.name ?? '';
@@ -219,7 +219,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </script>
 
 <template>
-  <Drawer class="w-[880px]" :title="title">
+  <Drawer :show-confirm-button="false" :title="title" class="w-[880px]">
     <div class="flex flex-col gap-4">
       <!-- 上传 -->
       <div class="flex flex-wrap items-center gap-2">
@@ -270,21 +270,40 @@ const [Drawer, drawerApi] = useVbenDrawer({
       </div>
 
       <!-- 文档列表 -->
-      <Table
-        :columns="docColumns"
-        :data-source="docs"
+      <vxe-table
+        :column-config="{ resizable: true }"
+        :data="docs"
         :loading="loading"
-        :pagination="false"
-        row-key="id"
+        :row-config="{ keyField: 'id' }"
+        border="inner"
+        round
+        show-overflow
         size="small"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="record.status === 'READY' ? 'success' : 'error'">
-              {{ record.status }}
+        <vxe-column
+          :min-width="220"
+          :title="$t('page.ai.docs.name')"
+          field="name"
+        />
+        <vxe-column
+          :title="$t('page.ai.docs.chunkCount')"
+          :width="90"
+          align="right"
+          field="chunkCount"
+        />
+        <vxe-column
+          :title="$t('page.ai.docs.status')"
+          :width="110"
+          field="status"
+        >
+          <template #default="{ row: record }">
+            <a-tag :color="docStatusColor(record.status)">
+              {{ docStatusLabel(record.status) }}
             </a-tag>
           </template>
-          <template v-else-if="column.key === 'action'">
+        </vxe-column>
+        <vxe-column :title="$t('ui.table.action')" :width="110">
+          <template #default="{ row: record }">
             <a-popconfirm
               :cancel-text="$t('ui.button.cancel')"
               :ok-text="$t('ui.button.ok')"
@@ -293,36 +312,45 @@ const [Drawer, drawerApi] = useVbenDrawer({
               "
               @confirm="handleDeleteDoc(record as AiDoc)"
             >
-              <a-button danger type="link" size="small">
-                {{ $t('ui.button.delete') }}
+              <a-button
+                danger
+                size="small"
+                type="link"
+                :icon="h(LucideTrash2)"
+              >
+                {{ $t('common.delete') }}
               </a-button>
             </a-popconfirm>
           </template>
-        </template>
-      </Table>
+        </vxe-column>
+      </vxe-table>
 
       <!-- 检索测试 -->
-      <div class="rounded border p-3">
-        <div class="mb-2 font-medium">{{ $t('page.ai.docs.searchTitle') }}</div>
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="border-border/70 rounded-xl border p-3.5">
+        <div class="text-foreground mb-2 text-sm font-medium">
+          {{ $t('page.ai.docs.searchTitle') }}
+        </div>
+        <div class="flex flex-col gap-2.5">
           <Textarea
             v-model:value="searchQuery"
             :placeholder="$t('page.ai.docs.searchPlaceholder')"
-            :rows="2"
-            class="min-w-[320px] flex-1"
+            :rows="3"
+            class="w-full"
           />
-          <Select
-            v-model:value="searchTopK"
-            class="w-24"
-            :options="[
-              { label: 'Top 3', value: 3 },
-              { label: 'Top 5', value: 5 },
-              { label: 'Top 10', value: 10 },
-            ]"
-          />
-          <Button type="primary" :loading="searching" @click="handleSearch">
-            {{ $t('page.ai.docs.searchRun') }}
-          </Button>
+          <div class="flex items-center justify-end gap-2">
+            <Select
+              v-model:value="searchTopK"
+              class="w-24"
+              :options="[
+                { label: 'Top 3', value: 3 },
+                { label: 'Top 5', value: 5 },
+                { label: 'Top 10', value: 10 },
+              ]"
+            />
+            <Button type="primary" :loading="searching" @click="handleSearch">
+              {{ $t('page.ai.docs.searchRun') }}
+            </Button>
+          </div>
         </div>
         <div v-if="searchHits.length > 0" class="mt-3 flex flex-col gap-2">
           <div

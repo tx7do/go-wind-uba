@@ -1,8 +1,12 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
+
 import { Page } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
 import { List } from 'ant-design-vue';
+
+import { $t } from '#/locales';
 
 const ListItem = List.Item;
 const ListItemMeta = List.Item.Meta;
@@ -22,13 +26,13 @@ interface AccountBindItem {
   required?: boolean; // 是否必填项（如手机号/邮箱）
 }
 
-const accountBindList: AccountBindItem[] = [
+const accountBindList = computed<AccountBindItem[]>(() => [
   // ========== 核心绑定项（必填）==========
   {
     key: 'email',
-    title: '邮箱账号',
-    description: '已绑定 · 用于接收通知和找回密码',
-    extra: '修改',
+    title: $t('page.user.profile.bind.emailTitle'),
+    description: $t('page.user.profile.bind.emailDesc'),
+    extra: $t('page.user.profile.bind.actionModify'),
     avatar: 'ri:mail-fill',
     color: '#5470c6',
     status: 'bound',
@@ -39,9 +43,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'phone',
-    title: '手机号',
-    description: '已绑定 · 138****5678（用于安全验证）',
-    extra: '修改',
+    title: $t('page.user.profile.bind.phoneTitle'),
+    description: $t('page.user.profile.bind.phoneDesc'),
+    extra: $t('page.user.profile.bind.actionModify'),
     avatar: 'ri:smartphone-fill',
     color: '#722ed1',
     status: 'bound',
@@ -54,9 +58,9 @@ const accountBindList: AccountBindItem[] = [
   // ========== 第三方账号绑定 ==========
   {
     key: 'github',
-    title: 'GitHub 账号',
-    description: '已绑定（主账号）· 绑定时间：2023-10-15',
-    extra: '管理',
+    title: $t('page.user.profile.bind.githubTitle'),
+    description: $t('page.user.profile.bind.githubDesc'),
+    extra: $t('page.user.profile.bind.actionManage'),
     avatar: 'fa-brands:github',
     color: '#333',
     status: 'bound',
@@ -67,9 +71,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'wechat',
-    title: '微信账号',
-    description: '已绑定 · 绑定时间：2024-01-20',
-    extra: '解绑',
+    title: $t('page.user.profile.bind.wechatTitle'),
+    description: $t('page.user.profile.bind.wechatDesc'),
+    extra: $t('page.user.profile.bind.actionUnbind'),
     avatar: 'ri:wechat-fill',
     color: '#2dc26b',
     status: 'bound',
@@ -79,9 +83,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'weibo',
-    title: '新浪微博',
-    description: '未绑定账号，绑定后可快速登录',
-    extra: '立即绑定',
+    title: $t('page.user.profile.bind.weiboTitle'),
+    description: $t('page.user.profile.bind.weiboDesc'),
+    extra: $t('page.user.profile.bind.actionBindNow'),
     avatar: 'ri:weibo-fill',
     color: '#e6162d',
     status: 'unbound',
@@ -89,9 +93,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'dingtalk',
-    title: '钉钉',
-    description: '未绑定账号，企业协作更便捷',
-    extra: '绑定',
+    title: $t('page.user.profile.bind.dingtalkTitle'),
+    description: $t('page.user.profile.bind.dingtalkDesc'),
+    extra: $t('page.user.profile.bind.actionBind'),
     avatar: 'ri:dingding-fill',
     color: '#2eabff',
     status: 'unbound',
@@ -101,9 +105,9 @@ const accountBindList: AccountBindItem[] = [
   // ========== 其他平台 ==========
   {
     key: 'qq',
-    title: 'QQ 账号',
-    description: '未绑定账号，支持 QQ 快捷登录',
-    extra: '绑定',
+    title: $t('page.user.profile.bind.qqTitle'),
+    description: $t('page.user.profile.bind.qqDesc'),
+    extra: $t('page.user.profile.bind.actionBind'),
     avatar: 'ri:qq-fill',
     color: '#12b7f5',
     status: 'unbound',
@@ -111,9 +115,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'alipay',
-    title: '支付宝',
-    description: '未绑定账号，支付验证更安全',
-    extra: '绑定',
+    title: $t('page.user.profile.bind.alipayTitle'),
+    description: $t('page.user.profile.bind.alipayDesc'),
+    extra: $t('page.user.profile.bind.actionBind'),
     avatar: 'ri:alipay-fill',
     color: '#1677ff',
     status: 'unbound',
@@ -121,9 +125,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'google',
-    title: 'Google 账号',
-    description: '未绑定账号，国际服务支持',
-    extra: '绑定',
+    title: $t('page.user.profile.bind.googleTitle'),
+    description: $t('page.user.profile.bind.googleDesc'),
+    extra: $t('page.user.profile.bind.actionBind'),
     avatar: 'ri:google-fill',
     color: '#4285f4',
     status: 'unbound',
@@ -131,9 +135,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'apple',
-    title: 'Apple ID',
-    description: '未绑定账号，iOS/macOS 设备同步',
-    extra: '绑定',
+    title: $t('page.user.profile.bind.appleTitle'),
+    description: $t('page.user.profile.bind.appleDesc'),
+    extra: $t('page.user.profile.bind.actionBind'),
     avatar: 'ri:apple-fill',
     color: '#000',
     status: 'unbound',
@@ -143,16 +147,16 @@ const accountBindList: AccountBindItem[] = [
   // ========== 特殊状态示例 ==========
   {
     key: 'twitter',
-    title: 'Twitter',
-    description: '绑定申请审核中...',
-    extra: '审核中',
+    title: $t('page.user.profile.bind.twitterTitle'),
+    description: $t('page.user.profile.bind.twitterDesc'),
+    extra: $t('page.user.profile.bind.actionPending'),
     avatar: 'ri:twitter-fill',
     color: '#1da1f2',
     status: 'pending',
     disabled: true,
     platform: 'twitter',
   },
-];
+]);
 </script>
 
 <template>

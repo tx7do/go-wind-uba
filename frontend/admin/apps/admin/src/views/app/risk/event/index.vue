@@ -8,7 +8,7 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { $t } from '#/locales';
 import { PaginationQuery, fetchListRiskEvents, riskEventStatusDict, riskEventStatusToColor, riskEventStatusToName, riskEventTypeToColor, riskLevelDict, riskLevelToColor, riskLevelToName, riskTypeDict, riskTypeToName } from '#/api';
 const formOptions = {
-  collapsed: false,
+  collapsed: true,
   showCollapseButton: true,
   submitOnEnter: true,
   schema: [

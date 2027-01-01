@@ -2,7 +2,7 @@
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 import type { ubaservicev1_Campaign as Campaign } from '#/generated/api/admin/service/v1';
 
-import { h } from 'vue';
+import { h, onMounted, ref } from 'vue';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import {
@@ -18,6 +18,7 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { $t } from '#/locales';
 import {
   fetchListCampaigns,
+  fetchListSegments,
   PaginationQuery,
   useCancelCampaign,
   useDeleteCampaign,
@@ -28,6 +29,34 @@ import CampaignDrawer from './campaign-drawer.vue';
 const { mutateAsync: deleteCampaign } = useDeleteCampaign();
 const { mutateAsync: sendCampaign } = useSendCampaign();
 const { mutateAsync: cancelCampaign } = useCancelCampaign();
+
+const segmentNameMap = ref<Record<string, string>>({});
+
+async function loadSegmentMap() {
+  try {
+    const resp = await fetchListSegments(
+      new PaginationQuery({ paging: { page: 1, pageSize: 200 } }),
+    );
+    const map: Record<string, string> = {};
+    for (const seg of resp.items || []) {
+      if (seg.id !== undefined && seg.name) {
+        map[String(seg.id)] = seg.name;
+      }
+    }
+    segmentNameMap.value = map;
+  } catch {
+    // 静默降级显示 ID
+  }
+}
+
+onMounted(() => {
+  void loadSegmentMap();
+});
+
+function normalizeStatus(status?: string): string {
+  if (!status) return '';
+  return status.replace(/^CAMPAIGN_STATUS_/, '');
+}
 
 const statusColor: Record<string, string> = {
   DRAFT: 'default',
@@ -51,7 +80,7 @@ const statusText: Record<string, string> = {
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -61,6 +90,28 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'title',
+      label: $t('page.campaign.title'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'status',
+      label: $t('page.campaign.statusLabel'),
+      componentProps: {
+        allowClear: true,
+        options: Object.entries(statusText).map(([value, key]) => ({
+          label: $t(key),
+          value,
+        })),
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -107,7 +158,12 @@ const gridOptions: VxeGridProps<Campaign> = {
     {
       title: $t('page.campaign.segmentId'),
       field: 'segmentId',
-      minWidth: 100,
+      minWidth: 150,
+      align: 'left',
+      formatter: ({ cellValue }) =>
+        cellValue !== undefined && cellValue !== null
+          ? segmentNameMap.value[String(cellValue)] || String(cellValue)
+          : '-',
     },
     {
       title: $t('page.campaign.title'),
@@ -127,7 +183,9 @@ const gridOptions: VxeGridProps<Campaign> = {
       minWidth: 180,
       formatter: ({ row }) =>
         `${row.sentCount ?? 0}/${row.totalCount ?? 0}${
-          (row.failedCount ?? 0) > 0 ? ` (${row.failedCount} 失败)` : ''
+          (row.failedCount ?? 0) > 0
+            ? $t('page.campaign.failedSuffix', { count: row.failedCount })
+            : ''
         }`,
     },
     {
@@ -153,7 +211,7 @@ const gridOptions: VxeGridProps<Campaign> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 200,
+      minWidth: 270,
     },
   ],
 };
@@ -194,11 +252,12 @@ async function handleSend(row: any) {
     notification.success({
       message: $t('page.campaign.sendSuccess'),
     });
-    await gridApi.reload();
   } catch {
     notification.error({
       message: $t('page.campaign.sendFailed'),
     });
+  } finally {
+    await gridApi.reload();
   }
 }
 
@@ -208,20 +267,25 @@ async function handleCancel(row: any) {
     notification.success({
       message: $t('page.campaign.cancelSuccess'),
     });
-    await gridApi.reload();
   } catch {
     notification.error({
       message: $t('page.campaign.cancelFailed'),
     });
+  } finally {
+    await gridApi.reload();
   }
 }
 
 function canSend(row: Campaign) {
-  return ['DRAFT', 'CANCELLED', 'FAILED'].includes(row.status || '');
+  return ['DRAFT', 'CANCELLED', 'FAILED'].includes(normalizeStatus(row.status));
 }
 
 function canCancel(row: Campaign) {
-  return ['DRAFT', 'SCHEDULED'].includes(row.status || '');
+  return ['DRAFT', 'SCHEDULED'].includes(normalizeStatus(row.status));
+}
+
+function canEdit(row: Campaign) {
+  return ['DRAFT', 'CANCELLED'].includes(normalizeStatus(row.status));
 }
 
 async function handleDelete(row: any) {
@@ -248,35 +312,54 @@ async function handleDelete(row: any) {
         </a-button>
       </template>
       <template #status="{ row }">
-        <a-tag :color="statusColor[row.status] || 'default'">
+        <a-tag :color="statusColor[normalizeStatus(row.status)] || 'default'">
           {{
-            row.status && statusText[row.status]
-              ? $t(statusText[row.status] as string)
+            normalizeStatus(row.status) && statusText[normalizeStatus(row.status)]
+              ? $t(statusText[normalizeStatus(row.status)] as string)
               : row.status
           }}
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
+        <a-popconfirm
           v-if="canSend(row)"
-          type="link"
-          :icon="h(LucideSend)"
-          :title="$t('page.campaign.send')"
-          @click.stop="handleSend(row)"
-        />
-        <a-button
+          :cancel-text="$t('ui.button.cancel')"
+          :ok-text="$t('ui.button.ok')"
+          :title="$t('page.campaign.sendConfirm')"
+          @confirm="handleSend(row)"
+        >
+          <a-button
+            type="link"
+            size="small"
+            :icon="h(LucideSend)"
+          >
+            {{ $t('page.campaign.send') }}
+          </a-button>
+        </a-popconfirm>
+        <a-popconfirm
           v-if="canCancel(row)"
-          type="link"
-          :icon="h(LucideRocket)"
-          :title="$t('page.campaign.cancel')"
-          @click.stop="handleCancel(row)"
-        />
+          :cancel-text="$t('ui.button.cancel')"
+          :ok-text="$t('ui.button.ok')"
+          :title="$t('page.campaign.cancelConfirm')"
+          @confirm="handleCancel(row)"
+        >
+          <a-button
+            type="link"
+            size="small"
+            :icon="h(LucideRocket)"
+          >
+            {{ $t('page.campaign.cancel') }}
+          </a-button>
+        </a-popconfirm>
         <a-button
-          v-if="['DRAFT', 'CANCELLED'].includes(row.status || '')"
+          v-if="canEdit(row)"
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -287,7 +370,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

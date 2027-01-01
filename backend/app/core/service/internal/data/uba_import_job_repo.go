@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/jinzhu/copier"
 	"github.com/tx7do/go-utils/copierutil"
 	"github.com/tx7do/go-utils/mapper"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
@@ -65,6 +66,28 @@ func (r *ImportJobRepo) init() {
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
 	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
+	r.mapper.AppendConverters([]copier.TypeConverter{
+		{
+			SrcType: "",
+			DstType: (*ubaV1.ImportJobStatus)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.(string)
+				if !ok || s == "" {
+					return (*ubaV1.ImportJobStatus)(nil), nil
+				}
+				if v, ok := ubaV1.ImportJobStatus_value[s]; ok {
+					e := ubaV1.ImportJobStatus(v)
+					return &e, nil
+				}
+				if v, ok := ubaV1.ImportJobStatus_value["IMPORT_JOB_STATUS_"+s]; ok {
+					e := ubaV1.ImportJobStatus(v)
+					return &e, nil
+				}
+				e := statusToDTO(s)
+				return &e, nil
+			},
+		},
+	})
 }
 
 // ToDTO 实体转 DTO（自动含 status 枚举转换）。

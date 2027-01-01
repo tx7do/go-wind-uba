@@ -131,11 +131,21 @@ const TAG_TYPE_NAME_MAP: Record<string, string> = {
   TAG_TYPE_LIST: '列表',
 };
 
+function normalizeDictValue(raw: string, prefix: string): string {
+  const s = (raw || '').trim();
+  if (!s) return s;
+  const upper = s.toUpperCase();
+  return upper.startsWith(prefix) ? upper : `${prefix}${upper}`;
+}
+
 export function tagCategoryDict() {
   const fromDict = getDictEntriesOptionsByTypeCode('TAG_CATEGORY');
-  // 字典表无数据时回退到前端硬编码选项
+  // 字典表存短值（user/behavior/...），统一归一化为 proto 枚举值（TAG_CATEGORY_USER 等）
   return fromDict.length > 0
-    ? fromDict
+    ? fromDict.map((o) => ({
+        ...o,
+        value: normalizeDictValue(String(o.value), 'TAG_CATEGORY_'),
+      }))
     : Object.entries(TAG_CATEGORY_NAME_MAP).map(([value, label]) => ({
         label,
         value,
@@ -155,7 +165,10 @@ export function tagCategoryToName(source?: string) {
 export function tagTypeDict() {
   const fromDict = getDictEntriesOptionsByTypeCode('TAG_TYPE');
   return fromDict.length > 0
-    ? fromDict
+    ? fromDict.map((o) => ({
+        ...o,
+        value: normalizeDictValue(String(o.value), 'TAG_TYPE_'),
+      }))
     : Object.entries(TAG_TYPE_NAME_MAP).map(([value, label]) => ({
         label,
         value,

@@ -69,7 +69,7 @@ const riskNotification: RouteRecordRaw[] = [
         redirect: '/notification/deliveries',
         meta: {
           order: 510,
-          icon: 'lucide:mail-warning',
+          icon: 'lucide:bell',
           title: $t('menu.notification.moduleName'),
           authority: ['sys:platform_admin'],
         },
@@ -91,7 +91,7 @@ const riskNotification: RouteRecordRaw[] = [
             name: 'NotificationRuleManagement',
             meta: {
               order: 2,
-              icon: 'lucide:route',
+              icon: 'lucide:git-branch',
               title: $t('menu.notification.rules'),
               authority: ['sys:platform_admin'],
             },

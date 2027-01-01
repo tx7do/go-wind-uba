@@ -10,6 +10,8 @@ import {
 } from '@vben/plugins/echarts';
 import { usePreferences } from '@vben/preferences';
 
+import { $t } from '#/locales';
+
 interface Props {
   data?: ubaservicev1_GroupByResponse;
 }
@@ -62,7 +64,7 @@ function render() {
         },
         label: { show: false },
         labelLine: { show: false },
-        name: '平台',
+        name: $t('page.analytics.platformName'),
         radius: ['52%', '74%'],
         type: 'pie',
       },
@@ -83,7 +85,7 @@ watch([() => props.data, isDark], () => nextTick(render), { deep: true });
 
 <template>
   <div v-if="hasData" class="relative h-full w-full">
-    <EchartsUI ref="chartRef" />
+    <EchartsUI ref="chartRef" height="100%" width="100%" />
     <div
       class="pointer-events-none absolute inset-x-0 top-[44%] flex -translate-y-1/2 flex-col items-center justify-center"
     >
@@ -92,10 +94,10 @@ watch([() => props.data, isDark], () => nextTick(render), { deep: true });
       >
         {{ total }}
       </span>
-      <span class="text-muted-foreground mt-1 text-[11px]">活跃用户</span>
+      <span class="text-muted-foreground mt-1 text-[11px]">{{ $t('page.analytics.activeUsers') }}</span>
     </div>
   </div>
   <div v-else class="flex h-full items-center justify-center">
-    <a-empty description="暂无平台数据" />
+    <a-empty :description="$t('page.analytics.noPlatformData')" />
   </div>
 </template>

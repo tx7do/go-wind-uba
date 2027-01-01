@@ -270,26 +270,66 @@ func (r *AnalyticsRepo) Funnel(ctx context.Context, req *ubaV1.FunnelRequest) (*
 		return nil, ubaV1.ErrorBadRequest("funnel requires at least 2 steps")
 	}
 	startMs, endMs := normTimeRange(req.GetTimeRange())
+	windowSec := req.GetWindowMs() / 1000
+	if windowSec <= 0 {
+		windowSec = 1800
+	}
 
-	// 统计口径：每个步骤 = 在时间范围内完成该事件的去重用户数（不做严格顺序穿透，
-	// 这是 Doris 上的近实时实现；严格漏斗需事件级顺序匹配，留作后续优化）。
+	// 使用 Doris 原生 window_funnel 做严格顺序穿透漏斗（按 window_sec 窗口匹配）。
+	// window_funnel 第一个参数在 Doris 4.0 中要求整型字面量，windowSec 为受控 int64。
+	conds := make([]string, len(steps))
+	inPlaceholders := make([]string, len(steps))
+	unionSelects := make([]string, len(steps))
+	args := make([]any, 0, len(steps)*2+3)
+	for i, name := range steps {
+		conds[i] = "event_name = ?"
+		inPlaceholders[i] = "?"
+		unionSelects[i] = fmt.Sprintf(
+			"SELECT %d AS step_idx, COALESCE(SUM(IF(max_step >= %d, 1, 0)), 0) AS cnt FROM user_funnel",
+			i+1, i+1,
+		)
+		args = append(args, name)
+	}
+	args = append(args, time.UnixMilli(startMs), time.UnixMilli(endMs))
+	for _, name := range steps {
+		args = append(args, name)
+	}
+
+	whereClause := fmt.Sprintf("WHERE event_time >= ? AND event_time < ? AND event_name IN (%s)", strings.Join(inPlaceholders, ", "))
+	if v := req.GetAppId(); v != 0 {
+		whereClause += " AND tenant_id = ?"
+		args = append(args, v)
+	}
+
+	q := fmt.Sprintf(`WITH user_funnel AS (
+		SELECT user_id, window_funnel(%d, 'default', event_time, %s) AS max_step
+		FROM events_fact
+		%s
+		GROUP BY user_id
+	) %s`, windowSec, strings.Join(conds, ", "), whereClause, strings.Join(unionSelects, " UNION ALL "))
+
+	var stepRows []struct {
+		StepIdx int   `db:"step_idx"`
+		Cnt     int64 `db:"cnt"`
+	}
+	if err := r.db.SelectContext(ctx, &stepRows, q, args...); err != nil {
+		r.log.Errorf("Funnel window_funnel query failed: %v", err)
+		return nil, ubaV1.ErrorInternalServerError("funnel query failed: %v", err)
+	}
+
+	counts := make([]int64, len(steps))
+	for _, row := range stepRows {
+		if row.StepIdx >= 1 && row.StepIdx <= len(steps) {
+			counts[row.StepIdx-1] = row.Cnt
+		}
+	}
+
 	resp := &ubaV1.FunnelResponse{
 		Steps: make([]*ubaV1.FunnelStep, 0, len(steps)),
 	}
 	var prevCount int64
 	for i, name := range steps {
-		q := `SELECT COUNT(DISTINCT user_id) AS cnt FROM events_fact
-		      WHERE event_time >= ? AND event_time < ? AND event_name = ?`
-		args := []any{time.UnixMilli(startMs), time.UnixMilli(endMs), name}
-		if v := req.GetAppId(); v != 0 {
-			q += " AND tenant_id = ?"
-			args = append(args, v)
-		}
-		var cnt int64
-		if err := r.db.GetContext(ctx, &cnt, q+" LIMIT 1", args...); err != nil {
-			r.log.Errorf("Funnel step %d query failed: %v", i, err)
-			return nil, ubaV1.ErrorInternalServerError("funnel query failed: %v", err)
-		}
+		cnt := counts[i]
 		step := &ubaV1.FunnelStep{
 			StepIndex: uint32(i + 1),
 			EventName: name,
@@ -364,9 +404,11 @@ func (r *AnalyticsRepo) Retention(ctx context.Context, req *ubaV1.RetentionReque
 		for _, off := range offsets {
 			dayStart := cohortDate.AddDate(0, 0, int(off))
 			dayEnd := dayStart.AddDate(0, 0, 1)
+			cohortEnd := cohortDate.AddDate(0, 0, 1)
 			q := `SELECT COUNT(DISTINCT user_id) AS cnt FROM events_fact
-			      WHERE event_ts >= ? AND event_ts < ?`
-			args := []any{dayStart.UnixMilli(), dayEnd.UnixMilli()}
+			      WHERE event_ts >= ? AND event_ts < ?
+			        AND user_id IN (SELECT DISTINCT user_id FROM events_fact WHERE event_ts >= ? AND event_ts < ?)`
+			args := []any{dayStart.UnixMilli(), dayEnd.UnixMilli(), cohortDate.UnixMilli(), cohortEnd.UnixMilli()}
 			if ev := req.GetEventName(); req.GetRetentionType() == "EVENT" && ev != "" {
 				q += " AND event_name = ?"
 				args = append(args, ev)
@@ -375,6 +417,10 @@ func (r *AnalyticsRepo) Retention(ctx context.Context, req *ubaV1.RetentionReque
 			if err := r.db.GetContext(ctx, &cnt, q+" LIMIT 1", args...); err != nil {
 				r.log.Errorf("Retention cell query failed: %v", err)
 				continue
+			}
+			// 以完整自然日的 +0d 去重人数作为同期群规模，避免被请求端 mid-day endMs 截断。
+			if off == 0 {
+				c.Size = cnt
 			}
 			cell := &ubaV1.RetentionCell{OffsetDays: uint32(off), Count: cnt}
 			if c.Size > 0 {
@@ -1565,7 +1611,7 @@ SELECT
   IFNULL(ROUND(AVG(CAST(duration_ms AS DOUBLE)) / 1000.0, 2), 0) AS avg_duration_sec,
   IFNULL(ROUND(PERCENTILE_APPROX(CAST(duration_ms AS DOUBLE), 0.5) / 1000.0, 2), 0) AS p50_sec,
   IFNULL(ROUND(PERCENTILE_APPROX(CAST(duration_ms AS DOUBLE), 0.9) / 1000.0, 2), 0) AS p90_sec,
-  IFNULL(ROUND(AVG(CAST(is_bounce AS INT)) / 100.0, 4), 0) AS bounce_rate
+  IFNULL(ROUND(AVG(CAST(is_bounce AS INT)), 4), 0) AS bounce_rate
 FROM sessions_fact
 WHERE %sstart_time >= ? AND start_time < ?`, whereCond)
 
@@ -2439,6 +2485,8 @@ func allowedDimension(dim string) (string, bool) {
 		"event_category": "event_category",
 		"os":             "os",
 		"network":        "network",
+		"referer":        "referer",
+		"page_url":       "page_url",
 		// 游戏维度：events_fact 无此列，需 JOIN users_dim（见 GroupBy 的 joinUsersDim）。
 		"user_level": "user_level",
 		"vip_level":  "vip_level",

@@ -28,6 +28,7 @@ const getTitle = computed(() =>
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
   commonConfig: {
+    labelWidth: 130,
     componentProps: {
       class: 'w-full',
     },

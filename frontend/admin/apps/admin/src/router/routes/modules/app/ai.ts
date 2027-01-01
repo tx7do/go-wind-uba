@@ -14,7 +14,7 @@ const ai: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/ai/chat',
     meta: {
-      order: 450,
+      order: 350,
       icon: 'lucide:sparkles',
       title: $t('menu.ai.moduleName'),
     },

@@ -186,7 +186,7 @@ function setLoading(loading: boolean) {
           <template #default="{ record }">
             <a-input
               v-model:value="record.name"
-              placeholder="name"
+              :placeholder="$t('ui.placeholder.input')"
               size="small"
             />
           </template>

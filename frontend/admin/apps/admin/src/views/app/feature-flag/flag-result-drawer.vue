@@ -38,55 +38,67 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </script>
 
 <template>
-  <Drawer :title="$t('page.featureFlag.resultTitle')" class="w-[720px]">
+  <Drawer
+    :show-confirm-button="false"
+    :title="$t('page.featureFlag.resultTitle')"
+    class="w-[760px]"
+  >
     <a-spin :spinning="loading">
-      <a-alert class="mb-4" type="info">
-        {{ $t('page.featureFlag.resultHint') }}
-        <template v-if="goalEvent">
-          {{ $t('page.featureFlag.goalEvent') }}:
-          <a-tag color="blue">{{ goalEvent }}</a-tag>
+      <a-alert class="mb-4" show-icon type="info">
+        <template #message>
+          <span>{{ $t('page.featureFlag.resultHint') }}</span>
+          <span v-if="goalEvent" class="ml-2">
+            {{ $t('page.featureFlag.goalEvent') }}:
+            <a-tag class="ml-1" color="blue">{{ goalEvent }}</a-tag>
+          </span>
         </template>
       </a-alert>
-      <a-table
-        :data-source="variants"
-        :pagination="false"
-        row-key="variant"
+      <vxe-table
+        :column-config="{ resizable: true }"
+        :data="variants"
+        :row-config="{ keyField: 'variant' }"
+        border="inner"
+        round
         size="small"
       >
-        <a-table-column
+        <vxe-column
           :title="$t('page.featureFlag.variant')"
-          data-index="variant"
-          :width="160"
+          :width="150"
+          field="variant"
         >
-          <template #default="{ text }">
-            <a-tag :color="text === 'control' ? 'default' : 'blue'">
-              {{ text }}
+          <template #default="{ row }">
+            <a-tag :color="row.variant === 'control' ? 'default' : 'blue'">
+              {{ row.variant }}
             </a-tag>
           </template>
-        </a-table-column>
-        <a-table-column
+        </vxe-column>
+        <vxe-column
           :title="$t('page.featureFlag.exposedUsers')"
-          data-index="exposedUsers"
-          :width="140"
+          :width="130"
+          align="right"
+          field="exposedUsers"
         />
-        <a-table-column
+        <vxe-column
           :title="$t('page.featureFlag.convertedUsers')"
-          data-index="convertedUsers"
-          :width="140"
+          :width="130"
+          align="right"
+          field="convertedUsers"
         />
-        <a-table-column
+        <vxe-column
+          :min-width="200"
           :title="$t('page.featureFlag.conversionRate')"
-          data-index="conversionRate"
-          :width="160"
+          field="conversionRate"
         >
-          <template #default="{ text }">
-            <a-progress
-              :percent="Math.round((text || 0) * 10000) / 100"
-              size="small"
-            />
+          <template #default="{ row }">
+            <div class="pr-3">
+              <a-progress
+                :percent="Math.round((row.conversionRate || 0) * 10000) / 100"
+                size="small"
+              />
+            </div>
           </template>
-        </a-table-column>
-      </a-table>
+        </vxe-column>
+      </vxe-table>
     </a-spin>
   </Drawer>
 </template>

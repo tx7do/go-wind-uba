@@ -26,7 +26,7 @@ const { mutateAsync: deleteWebhook } = useDeleteWebhook();
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -140,7 +140,7 @@ const gridOptions: VxeGridProps<Webhook> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 120,
+      minWidth: 230,
     },
   ],
 };
@@ -227,15 +227,20 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideRadio)"
-          :title="$t('page.webhook.deliveryLogs')"
           @click.stop="handleViewLogs(row)"
-        />
+        >
+          {{ $t('page.webhook.deliveryLogs') }}
+        </a-button>
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -246,7 +251,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

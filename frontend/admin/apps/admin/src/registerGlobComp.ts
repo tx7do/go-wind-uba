@@ -1,7 +1,10 @@
 import type { App } from 'vue';
 
+import { registerVxeTableComponents } from '@vben/plugins/vxe-table';
+
 import {
   Alert,
+  AutoComplete,
   Badge,
   Button,
   Card,
@@ -65,6 +68,7 @@ export function registerGlobComp(app: App) {
     .use(Badge)
     .use(Spin)
     .use(Alert)
+    .use(AutoComplete)
     // Form/Descriptions 的 install 会连带注册 a-form-item / a-descriptions-item，
     // Table/Timeline/Select 的 install 同理会带上 a-table-column / a-timeline-item /
     // a-select-option，不要在下方重复 component 注册。
@@ -84,4 +88,6 @@ export function registerGlobComp(app: App) {
     .component('ARadioButton', RadioButton)
     .component('ARow', Row)
     .component('ACol', Col);
+
+  registerVxeTableComponents(app);
 }

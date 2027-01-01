@@ -25,11 +25,11 @@ import {
   useEcharts,
 } from '@vben/plugins/echarts';
 
+import { usePreferences } from '@vben/preferences';
+
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   appPlatformToName,
-  enableBoolToColor,
-  enableBoolToName,
   fetchGroupBy,
   fetchListRiskEvents,
   fetchListSessions,
@@ -40,6 +40,8 @@ import {
   riskLevelToName,
 } from '#/api';
 import { $t } from '#/locales';
+
+const { isDark } = usePreferences();
 
 // ============ 顶部 KPI + 平台分布（真实聚合数据） ============
 const range = lastDaysRange(7);
@@ -80,29 +82,48 @@ const pieRef = ref<EchartsUIType>();
 const { renderEcharts: renderPie } = useEcharts(pieRef);
 
 const pieOption = computed(() => {
-  const buckets = platformResp.value?.buckets ?? [];
+  const dark = isDark.value;
+  const buckets = [...(platformResp.value?.buckets ?? [])].sort(
+    (a, b) => Number(b.value ?? 0) - Number(a.value ?? 0),
+  );
   return {
-    legend: { bottom: '2%', left: 'center' },
+    legend: {
+      bottom: '2%',
+      icon: 'circle',
+      itemGap: 16,
+      itemHeight: 8,
+      itemWidth: 8,
+      left: 'center',
+      textStyle: { color: dark ? '#94a3b8' : '#475569', fontSize: 12 },
+    },
     series: [
       {
         color: [
-          '#5ab1ef',
-          '#b6a2de',
-          '#67e0e3',
-          '#2ec7c9',
-          '#fa8c16',
-          '#13c2c2',
+          '#3b82f6',
+          '#06b6d4',
+          '#8b5cf6',
+          '#10b981',
+          '#f59e0b',
+          '#ec4899',
         ],
-        data:
-          buckets.length > 0
-            ? buckets.map((b) => ({
-                name: b.label || 'unknown',
-                value: Number(b.value ?? 0),
-              }))
-            : [{ name: $t('page.analytics.noData'), value: 1 }],
+        data: buckets.map((b) => ({
+          name: b.label || 'unknown',
+          value: Number(b.value ?? 0),
+        })),
+        itemStyle: {
+          borderColor: dark ? '#111827' : '#ffffff',
+          borderRadius: 6,
+          borderWidth: 2,
+        },
         label: { show: false },
-        radius: ['40%', '65%'],
-        tooltip: { trigger: 'item' },
+        radius: ['52%', '76%'],
+        tooltip: {
+          backgroundColor: dark ? '#161f30' : '#ffffff',
+          borderColor: dark ? '#263349' : '#e5eaf2',
+          formatter: '{b}: <b>{c}</b> ({d}%)',
+          textStyle: { color: dark ? '#f8fafc' : '#0f172a', fontSize: 12 },
+          trigger: 'item',
+        },
         type: 'pie',
       },
     ],
@@ -402,8 +423,12 @@ const [Grid] = useVbenVxeGrid({
         </a-tag>
       </template>
       <template #isBounce="{ row }">
-        <a-tag :color="enableBoolToColor(row.isBounce)">
-          {{ enableBoolToName(row.isBounce) }}
+        <a-tag :color="row.isBounce ? 'orange' : 'green'">
+          {{
+            row.isBounce
+              ? $t('page.analytics.boolYes')
+              : $t('page.analytics.boolNo')
+          }}
         </a-tag>
       </template>
     </Grid>

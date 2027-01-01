@@ -14,7 +14,7 @@ import { $t } from '#/locales';
 import { PaginationQuery, appPlatformToName, appTypeDict, appTypeToName, applicationTypeToColor, enableBoolToColor, enableBoolToName, fetchListApplications, platformToColor, statusList, statusToColor, statusToName, useDeleteApplication } from '#/api';
 import ApplicationDrawer from './application-drawer.vue';
 const formOptions = {
-  collapsed: false,
+  collapsed: true,
   showCollapseButton: true,
   submitOnEnter: true,
   schema: [
@@ -109,13 +109,13 @@ const gridOptions: VxeGridProps<Application> = {
     {
       title: $t('page.application.appKey'),
       field: 'appKey',
-      minWidth: 250,
+      minWidth: 160,
       align: 'left',
     },
     {
       title: $t('page.application.type'),
       field: 'type',
-      minWidth: 100,
+      minWidth: 90,
       slots: {
         default: 'type',
       },
@@ -123,14 +123,14 @@ const gridOptions: VxeGridProps<Application> = {
     {
       title: $t('page.application.status'),
       field: 'status',
-      minWidth: 100,
+      minWidth: 90,
       slots: { default: 'status' },
     },
     {
       title: $t('page.application.platforms'),
       field: 'platforms',
       align: 'left',
-      minWidth: 250,
+      minWidth: 180,
       slots: {
         default: 'platforms',
       },
@@ -138,19 +138,19 @@ const gridOptions: VxeGridProps<Application> = {
     {
       title: $t('page.application.remark'),
       field: 'remark',
-      minWidth: 200,
+      minWidth: 150,
       align: 'left',
     },
     {
       title: $t('page.application.webhookUrl'),
       field: 'webhookUrl',
-      minWidth: 300,
+      minWidth: 200,
       align: 'left',
     },
     {
       title: $t('page.application.desensitize'),
       field: 'desensitize',
-      minWidth: 160,
+      minWidth: 110,
       slots: {
         default: 'desensitize',
       },
@@ -166,7 +166,7 @@ const gridOptions: VxeGridProps<Application> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 120,
+      minWidth: 160,
     },
   ],
 };
@@ -264,9 +264,12 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -277,7 +280,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

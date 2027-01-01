@@ -12,6 +12,8 @@ import {
 
 import dayjs from 'dayjs';
 
+import { $t } from '#/locales';
+
 interface Props {
   data?: ubaservicev1_EventTrendResponse;
 }
@@ -60,7 +62,7 @@ function render() {
         data: yData,
         itemStyle: { color: '#3b82f6' },
         lineStyle: { color: '#3b82f6', width: 2.5 },
-        name: '事件量',
+        name: $t('page.analytics.eventCount'),
         showSymbol: points.length <= 14,
         smooth: true,
         symbolSize: 6,
@@ -105,9 +107,9 @@ watch(
 
 <template>
   <div v-if="hasData" class="h-full w-full">
-    <EchartsUI ref="chartRef" />
+    <EchartsUI ref="chartRef" height="100%" width="100%" />
   </div>
   <div v-else class="flex h-full flex-col items-center justify-center gap-2">
-    <a-empty description="当前周期暂无事件上报数据" />
+    <a-empty :description="$t('page.analytics.noEventsInRange')" />
   </div>
 </template>

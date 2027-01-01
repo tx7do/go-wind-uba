@@ -2,7 +2,7 @@
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 import type { ubaservicev1_SegmentUser as SegmentUser } from '#/generated/api/admin/service/v1';
 
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
@@ -23,6 +23,9 @@ const gridOptions: VxeGridProps<SegmentUser> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }) => {
+        if (!segmentId.value) {
+          return { items: [], total: 0 };
+        }
         return await fetchListSegmentUsers({
           segmentId: segmentId.value,
           page: page.currentPage,
@@ -54,11 +57,14 @@ const [Grid, gridApi] = useVbenVxeGrid({
 });
 
 const [Drawer, drawerApi] = useVbenDrawer({
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       const data = drawerApi.getData<Record<string, any>>();
-      segmentId.value = data?.row?.id || 0;
-      gridApi.query();
+      segmentId.value = Number(data?.row?.id || 0);
+      await nextTick();
+      if (typeof gridApi.grid?.commitProxy === 'function') {
+        await gridApi.query();
+      }
     }
   },
 });

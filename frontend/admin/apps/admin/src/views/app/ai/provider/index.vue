@@ -129,7 +129,7 @@ const gridOptions: VxeGridProps = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 190,
+      width: 245,
     },
   ],
 };
@@ -243,10 +243,20 @@ async function handleDelete(row: any) {
   }
 }
 
-function modelTypeName(v: number | undefined) {
+function normalizeModelType(v: number | string | undefined): 1 | 2 | 0 {
+  if (v === 1 || v === '1') return 1;
+  if (v === 2 || v === '2') return 2;
+  const s = String(v ?? '').toUpperCase();
+  if (s === 'LOCAL' || s === 'MODEL_TYPE_LOCAL' || s === 'OLLAMA') return 1;
+  if (s === 'CLOUD' || s === 'MODEL_TYPE_CLOUD' || s === 'OPENAI') return 2;
+  return 0;
+}
+
+function modelTypeName(v: number | string | undefined) {
   // 与 proto ai.service.v1.AiProvider.ModelType 对齐（1=LOCAL，2=CLOUD）
-  if (v === 1) return $t('page.ai.provider.modelTypeLocal');
-  if (v === 2) return $t('page.ai.provider.modelTypeCloud');
+  const norm = normalizeModelType(v);
+  if (norm === 1) return $t('page.ai.provider.modelTypeLocal');
+  if (norm === 2) return $t('page.ai.provider.modelTypeCloud');
   return '-';
 }
 </script>
@@ -260,7 +270,7 @@ function modelTypeName(v: number | undefined) {
         <TableAddButton @click="handleCreate" />
       </template>
       <template #modelType="{ row }">
-        <Tag :color="row.modelType === 2 ? 'blue' : 'green'">
+        <Tag :color="normalizeModelType(row.modelType) === 2 ? 'blue' : 'green'">
           {{ modelTypeName(row.modelType) }}
         </Tag>
       </template>

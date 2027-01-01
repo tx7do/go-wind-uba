@@ -121,8 +121,9 @@ const TAG_SOURCE_COLOR_MAP = {
 } as const;
 
 export function userTagSourceToColor(source?: string) {
+  const key = (source || '').replace(/^TAG_SOURCE_/, '').toLowerCase();
   return (
-    TAG_SOURCE_COLOR_MAP[source as keyof typeof TAG_SOURCE_COLOR_MAP] ||
+    TAG_SOURCE_COLOR_MAP[key as keyof typeof TAG_SOURCE_COLOR_MAP] ||
     TAG_SOURCE_COLOR_MAP.DEFAULT
   );
 }
@@ -149,8 +150,11 @@ export function userTagSourceDict() {
 export function userTagSourceToName(source?: string) {
   if (!source) return '';
   const dictEntries = getDictEntriesByTypeCode('TAG_SOURCE');
-  const fromDict = getDictEntryLabelByValue(source, dictEntries);
-  return fromDict && fromDict !== source
-    ? fromDict
-    : (TAG_SOURCE_NAME_MAP[source] ?? source);
+  const short = source.replace(/^TAG_SOURCE_/, '').toLowerCase();
+  const fromDict = getDictEntryLabelByValue(short, dictEntries);
+  if (fromDict && fromDict !== short) {
+    return fromDict;
+  }
+  const enumKey = `TAG_SOURCE_${short.toUpperCase()}`;
+  return TAG_SOURCE_NAME_MAP[source] ?? TAG_SOURCE_NAME_MAP[enumKey] ?? source;
 }

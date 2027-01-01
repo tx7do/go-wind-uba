@@ -18,6 +18,7 @@ import (
 	"go-wind-uba/app/core/service/internal/data/clickhouse"
 	dorisData "go-wind-uba/app/core/service/internal/data/doris"
 	"go-wind-uba/app/core/service/internal/data/ent"
+	appViewer "go-wind-uba/pkg/entgo/viewer"
 
 	internalMessageV1 "go-wind-uba/api/gen/go/internal_message/service/v1"
 	ubaV1 "go-wind-uba/api/gen/go/uba/service/v1"
@@ -143,6 +144,7 @@ func (s *ReportEngine) tick(ctx context.Context) {
 		}
 	}
 
+	ctx = appViewer.NewSystemViewerContext(ctx)
 	due, err := s.reportRepo.ListDueSubscriptions(ctx, time.Now())
 	if err != nil {
 		s.log.Errorf("list due report subscriptions failed: %s", err.Error())

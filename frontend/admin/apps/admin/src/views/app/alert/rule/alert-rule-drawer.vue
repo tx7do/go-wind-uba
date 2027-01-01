@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -7,10 +7,35 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { useCreateAlertRule, useUpdateAlertRule } from '#/api';
+import {
+  fetchListApplications,
+  PaginationQuery,
+  useCreateAlertRule,
+  useUpdateAlertRule,
+} from '#/api';
+
+import { useEventOptions } from '../../data-analysis/components/use-event-options';
 
 const { mutateAsync: createAlertRule } = useCreateAlertRule();
 const { mutateAsync: updateAlertRule } = useUpdateAlertRule();
+const { eventOptions, refreshEventOptions } = useEventOptions();
+const appOptions = ref<{ label: string; value: number }[]>([]);
+
+async function loadAppOptions() {
+  try {
+    const resp = await fetchListApplications(
+      new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+    );
+    appOptions.value = (resp?.items ?? [])
+      .filter((a: any) => a.id !== undefined)
+      .map((a: any) => ({
+        label: a.name ? `${a.name} (#${a.id})` : `#${a.id}`,
+        value: Number(a.id),
+      }));
+  } catch {
+    appOptions.value = [];
+  }
+}
 
 const data = ref();
 
@@ -65,23 +90,29 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'InputNumber',
+      component: 'Select',
       fieldName: 'appId',
       label: $t('page.alertRule.appId'),
       componentProps: {
-        placeholder: $t('page.alertRule.appIdPlaceholder'),
+        allowClear: true,
         class: 'w-full',
-        min: 0,
-        precision: 0,
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('page.alertRule.appIdPlaceholder'),
+        showSearch: true,
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'eventName',
       label: $t('page.alertRule.eventName'),
       componentProps: {
-        placeholder: $t('page.alertRule.eventNamePlaceholder'),
         allowClear: true,
+        class: 'w-full',
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('page.alertRule.eventNamePlaceholder'),
+        showSearch: true,
       },
     },
     {
@@ -161,6 +192,26 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
+watch(
+  eventOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'eventName', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
+watch(
+  appOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'appId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onCancel() {
     drawerApi.close();
@@ -198,10 +249,24 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      baseFormApi.setValues(data.value?.row);
+      void refreshEventOptions();
+      void loadAppOptions();
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        const row = { ...(data.value?.row || {}) };
+        if (row.appId !== undefined) row.appId = Number(row.appId);
+        if (typeof row.aggregator === 'string') {
+          row.aggregator = row.aggregator.replace(/^ALERT_AGGREGATOR_/, '');
+        }
+        if (typeof row.comparison === 'string') {
+          row.comparison = row.comparison.replace(/^ALERT_COMPARISON_/, '');
+        }
+        await baseFormApi.setValues(row);
+      }
       setLoading(false);
     }
   },

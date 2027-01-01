@@ -58,25 +58,24 @@ const growth: RouteRecordRaw[] = [
         name: 'CustomDashboardManagement',
         meta: {
           order: 230,
-          icon: 'lucide:layout-dashboard',
+          icon: 'lucide:layout-panel-top',
           title: $t('menu.dashboard.moduleName'),
           authority: AUTH,
         },
         component: () => import('#/views/app/dashboard/index.vue'),
-        children: [
-          {
-            path: 'view/:id',
-            name: 'CustomDashboardView',
-            meta: {
-              order: 1,
-              hideInMenu: true,
-              icon: 'lucide:chart-line',
-              title: $t('menu.dashboard.view'),
-              authority: AUTH,
-            },
-            component: () => import('#/views/app/dashboard/view.vue'),
-          },
-        ],
+      },
+      {
+        path: '/custom-dashboards/view/:id',
+        name: 'CustomDashboardView',
+        meta: {
+          order: 231,
+          activePath: '/custom-dashboards',
+          hideInMenu: true,
+          icon: 'lucide:chart-line',
+          title: $t('menu.dashboard.view'),
+          authority: AUTH,
+        },
+        component: () => import('#/views/app/dashboard/view.vue'),
       },
       {
         path: '/report-subscriptions',

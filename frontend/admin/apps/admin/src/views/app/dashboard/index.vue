@@ -16,6 +16,7 @@ import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
+  enableBoolList,
   enableBoolToColor,
   enableBoolToName,
   fetchListDashboards,
@@ -32,7 +33,7 @@ const { mutateAsync: deleteDashboard } = useDeleteDashboard();
 
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -42,6 +43,25 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'description',
+      label: $t('page.dashboard.description'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'enabled',
+      label: $t('page.dashboard.enabled'),
+      componentProps: {
+        allowClear: true,
+        options: enableBoolList.value,
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -114,7 +134,7 @@ const gridOptions: VxeGridProps<Dashboard> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 160,
+      minWidth: 220,
     },
   ],
 };
@@ -184,15 +204,20 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideExternalLink)"
-          :title="$t('page.dashboard.view')"
           @click.stop="handleView(row)"
-        />
+        >
+          {{ $t('page.dashboard.view') }}
+        </a-button>
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -203,7 +228,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

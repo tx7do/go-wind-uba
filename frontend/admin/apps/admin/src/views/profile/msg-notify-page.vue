@@ -1,28 +1,32 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
+
 import { Page } from '@vben/common-ui';
 
 import { List, Switch } from 'ant-design-vue';
 
+import { $t } from '#/locales';
+
 const ListItem = List.Item;
 const ListItemMeta = List.Item.Meta;
 
-const msgNotifyList = [
+const msgNotifyList = computed(() => [
   {
     key: '1',
-    title: '账户密码',
-    description: '其他用户的消息将以站内信的形式通知',
+    title: $t('page.user.profile.notify.userMessageTitle'),
+    description: $t('page.user.profile.notify.userMessageDesc'),
   },
   {
     key: '2',
-    title: '系统消息',
-    description: '系统消息将以站内信的形式通知',
+    title: $t('page.user.profile.notify.systemMessageTitle'),
+    description: $t('page.user.profile.notify.systemMessageDesc'),
   },
   {
     key: '3',
-    title: '待办任务',
-    description: '待办任务将以站内信的形式通知',
+    title: $t('page.user.profile.notify.todoTaskTitle'),
+    description: $t('page.user.profile.notify.todoTaskDesc'),
   },
-];
+]);
 </script>
 
 <template>
@@ -35,8 +39,8 @@ const msgNotifyList = [
               {{ item.title }}
               <Switch
                 class="extra"
-                checked-children="开"
-                un-checked-children="关"
+                :checked-children="$t('page.user.profile.notify.switchOn')"
+                :un-checked-children="$t('page.user.profile.notify.switchOff')"
                 default-checked
               />
             </template>

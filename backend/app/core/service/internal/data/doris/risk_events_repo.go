@@ -3,8 +3,10 @@ package doris
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/jinzhu/copier"
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	dorisCrud "github.com/tx7do/go-crud/doris"
 	"github.com/tx7do/go-utils/copierutil"
@@ -56,6 +58,50 @@ func (r *RiskEventsRepo) init() {
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
 
 	r.mapper.AppendConverters(r.riskEventStatusConverter.NewConverterPair())
+	r.mapper.AppendConverters([]copier.TypeConverter{
+		{
+			SrcType: (*string)(nil),
+			DstType: (*ubaV1.RiskEvent_Status)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				sp, ok := src.(*string)
+				if !ok || sp == nil || *sp == "" {
+					return (*ubaV1.RiskEvent_Status)(nil), nil
+				}
+				upper := strings.ToUpper(strings.TrimSpace(*sp))
+				if v, exists := ubaV1.RiskEvent_Status_value[upper]; exists {
+					e := ubaV1.RiskEvent_Status(v)
+					return &e, nil
+				}
+				if v, exists := ubaV1.RiskEvent_Status_value["RISK_EVENT_STATUS_"+upper]; exists {
+					e := ubaV1.RiskEvent_Status(v)
+					return &e, nil
+				}
+				e := ubaV1.RiskEvent_RISK_EVENT_STATUS_UNSPECIFIED
+				return &e, nil
+			},
+		},
+		{
+			SrcType: "",
+			DstType: (*ubaV1.RiskEvent_Status)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.(string)
+				if !ok || s == "" {
+					return (*ubaV1.RiskEvent_Status)(nil), nil
+				}
+				upper := strings.ToUpper(strings.TrimSpace(s))
+				if v, exists := ubaV1.RiskEvent_Status_value[upper]; exists {
+					e := ubaV1.RiskEvent_Status(v)
+					return &e, nil
+				}
+				if v, exists := ubaV1.RiskEvent_Status_value["RISK_EVENT_STATUS_"+upper]; exists {
+					e := ubaV1.RiskEvent_Status(v)
+					return &e, nil
+				}
+				e := ubaV1.RiskEvent_RISK_EVENT_STATUS_UNSPECIFIED
+				return &e, nil
+			},
+		},
+	})
 }
 
 func (r *RiskEventsRepo) Create(ctx context.Context, dto *ubaV1.RiskEvent) error {

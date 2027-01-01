@@ -136,12 +136,17 @@ export function riskLevelToName(source?: string) {
 
 export function riskTypeDict() {
   const fromDict = getDictEntriesOptionsByTypeCode('RISK_TYPE');
-  return fromDict.length > 0
-    ? fromDict
-    : Object.entries(RISK_TYPE_NAME_MAP).map(([value, label]) => ({
-        label,
-        value,
-      }));
+  const merged = new Map<string, { label: string; value: string }>();
+  for (const [value, label] of Object.entries(RISK_TYPE_NAME_MAP)) {
+    merged.set(value, { label, value });
+  }
+  for (const item of fromDict) {
+    merged.set(String(item.value), {
+      label: item.label,
+      value: String(item.value),
+    });
+  }
+  return [...merged.values()];
 }
 
 export function riskTypeToName(source?: string) {
@@ -163,13 +168,20 @@ export function riskEventStatusDict() {
       }));
 }
 
+function normalizeRiskEventStatus(status?: string): string {
+  if (!status) return '';
+  return status.toLowerCase().replace(/^risk_event_status_/, '');
+}
+
 export function riskEventStatusToName(source?: string) {
   if (!source) return '';
+  const key = normalizeRiskEventStatus(source);
   const dictEntries = getDictEntriesByTypeCode('RISK_EVENT_STATUS');
-  const fromDict = getDictEntryLabelByValue(source, dictEntries);
-  return fromDict && fromDict !== source
-    ? fromDict
-    : (RISK_EVENT_STATUS_NAME_MAP[source] ?? source);
+  const fromDict = getDictEntryLabelByValue(key, dictEntries);
+  if (fromDict && fromDict !== key) return fromDict;
+  const fromRaw = getDictEntryLabelByValue(source, dictEntries);
+  if (fromRaw && fromRaw !== source) return fromRaw;
+  return RISK_EVENT_STATUS_NAME_MAP[key] ?? source;
 }
 
 const RISK_TYPE_COLOR_MAP = {
@@ -220,9 +232,10 @@ const RISK_EVENT_STATUS_COLOR_MAP = {
 } as const;
 
 export function riskEventStatusToColor(status?: RiskEvent_Status) {
+  const key = normalizeRiskEventStatus(status as string | undefined);
   return (
     RISK_EVENT_STATUS_COLOR_MAP[
-      status as keyof typeof RISK_EVENT_STATUS_COLOR_MAP
+      key as keyof typeof RISK_EVENT_STATUS_COLOR_MAP
     ] || RISK_EVENT_STATUS_COLOR_MAP.DEFAULT
   );
 }

@@ -354,3 +354,145 @@ FROM (
   SELECT 'web',                 toUInt64(9),         1010,        2250.0,        toUInt64(2),        toDecimal128(450.00, 2),         250
 )
 GROUP BY platform, cnt, dur, bnc, amt;
+
+-- Click heatmap demo events (with page_url, click_x, click_y, element_xpath)
+INSERT INTO events_fact (
+  event_id, tenant_id, event_time, user_id, device_id, account_id,
+  event_category, event_name, event_action, session_id, session_seq,
+  platform, os, app_version, channel, country, network, referer,
+  click_x, click_y, element_xpath, page_url, viewport_width
+) VALUES
+  ('evt_click_hm_001', 1, now() - INTERVAL 1 HOUR, 1001, 'dev_1001', 'acc_1001', 'interaction', 'click', 'tap', 'sess_hm_1', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 320, 180, '//*[@id="hero-cta-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_002', 1, now() - INTERVAL 58 MINUTE, 1002, 'dev_1002', 'acc_1002', 'interaction', 'click', 'tap', 'sess_hm_2', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 325, 185, '//*[@id="hero-cta-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_003', 1, now() - INTERVAL 56 MINUTE, 1003, 'dev_1003', 'acc_1003', 'interaction', 'click', 'tap', 'sess_hm_3', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 330, 178, '//*[@id="hero-cta-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_004', 1, now() - INTERVAL 54 MINUTE, 1004, 'dev_1004', 'acc_1004', 'interaction', 'click', 'tap', 'sess_hm_4', 1, 'web', 'macOS 15', '2.1.0', 'googleplay', 'US', 'wifi', 'https://demo.gowind.cloud/home', 322, 182, '//*[@id="hero-cta-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_005', 1, now() - INTERVAL 52 MINUTE, 1005, 'dev_1005', 'acc_1005', 'interaction', 'click', 'tap', 'sess_hm_5', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 680, 420, '//*[@id="pricing-nav"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_006', 1, now() - INTERVAL 50 MINUTE, 1008, 'dev_1008', 'acc_1008', 'interaction', 'click', 'tap', 'sess_hm_6', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 690, 428, '//*[@id="pricing-nav"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_007', 1, now() - INTERVAL 48 MINUTE, 1011, 'dev_1011', 'acc_1011', 'interaction', 'click', 'tap', 'sess_hm_7', 1, 'web', 'Windows 11', '2.1.0', 'tiktok', 'CN', '4g', 'https://demo.gowind.cloud/home', 685, 422, '//*[@id="pricing-nav"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_008', 1, now() - INTERVAL 46 MINUTE, 1015, 'dev_1015', 'acc_1015', 'interaction', 'click', 'tap', 'sess_hm_8', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 1080, 62, '//*[@id="header-login-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_009', 1, now() - INTERVAL 44 MINUTE, 1022, 'dev_1022', 'acc_1022', 'interaction', 'click', 'tap', 'sess_hm_9', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 1088, 66, '//*[@id="header-login-btn"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_010', 1, now() - INTERVAL 42 MINUTE, 1001, 'dev_1001', 'acc_1001', 'interaction', 'click', 'tap', 'sess_hm_1', 2, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/home', 540, 360, '//*[@id="feature-card-1"]', 'https://demo.gowind.cloud/home', 1440),
+  ('evt_click_hm_011', 1, now() - INTERVAL 40 MINUTE, 1002, 'dev_1002', 'acc_1002', 'interaction', 'click', 'tap', 'sess_hm_10', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/product/101', 960, 520, '//*[@id="add-to-cart-btn"]', 'https://demo.gowind.cloud/product/101', 1440),
+  ('evt_click_hm_012', 1, now() - INTERVAL 38 MINUTE, 1003, 'dev_1003', 'acc_1003', 'interaction', 'click', 'tap', 'sess_hm_11', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/product/101', 965, 525, '//*[@id="add-to-cart-btn"]', 'https://demo.gowind.cloud/product/101', 1440),
+  ('evt_click_hm_013', 1, now() - INTERVAL 36 MINUTE, 1005, 'dev_1005', 'acc_1005', 'interaction', 'click', 'tap', 'sess_hm_12', 1, 'web', 'macOS 15', '2.1.0', 'wechat', 'CN', '5g', 'https://demo.gowind.cloud/product/101', 958, 518, '//*[@id="add-to-cart-btn"]', 'https://demo.gowind.cloud/product/101', 1440),
+  ('evt_click_hm_014', 1, now() - INTERVAL 34 MINUTE, 1008, 'dev_1008', 'acc_1008', 'interaction', 'click', 'tap', 'sess_hm_13', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/product/101', 420, 310, '//*[@id="gallery-thumb-2"]', 'https://demo.gowind.cloud/product/101', 1440),
+  ('evt_click_hm_015', 1, now() - INTERVAL 32 MINUTE, 1011, 'dev_1011', 'acc_1011', 'interaction', 'click', 'tap', 'sess_hm_14', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 'https://demo.gowind.cloud/product/101', 425, 318, '//*[@id="gallery-thumb-2"]', 'https://demo.gowind.cloud/product/101', 1440);
+
+-- Churned user demo rows (30_60d / 60_90d / 90_plus) for Churn & Lifecycle charts
+INSERT INTO users_dim (
+  tenant_id, user_id, register_time, register_channel, first_active_date, last_active_date,
+  user_level, vip_level, total_events, total_sessions, total_pay_amount, platform, country
+) VALUES
+  (1, 2001, now() - INTERVAL 70 DAY, 'appstore', today() - 70, today() - 40, 3, 1, 18, 4, 29.00, 'ios', 'CN'),
+  (1, 2002, now() - INTERVAL 75 DAY, 'googleplay', today() - 75, today() - 45, 2, 0, 12, 3, 0.00, 'android', 'US'),
+  (1, 2003, now() - INTERVAL 80 DAY, 'web', today() - 80, today() - 52, 4, 2, 31, 7, 99.00, 'web', 'CN'),
+  (1, 2004, now() - INTERVAL 95 DAY, 'wechat', today() - 95, today() - 68, 2, 0, 9, 2, 0.00, 'mini_program', 'CN'),
+  (1, 2005, now() - INTERVAL 100 DAY, 'tiktok', today() - 100, today() - 75, 3, 1, 22, 5, 19.00, 'android', 'JP'),
+  (1, 2006, now() - INTERVAL 110 DAY, 'appstore', today() - 110, today() - 82, 5, 3, 44, 10, 199.00, 'ios', 'CN'),
+  (1, 2007, now() - INTERVAL 140 DAY, 'web', today() - 140, today() - 105, 1, 0, 5, 1, 0.00, 'web', 'US'),
+  (1, 2008, now() - INTERVAL 160 DAY, 'googleplay', today() - 160, today() - 120, 2, 0, 8, 2, 0.00, 'android', 'CN'),
+  (1, 2009, now() - INTERVAL 190 DAY, 'appstore', today() - 190, today() - 145, 3, 1, 15, 4, 49.00, 'ios', 'CN');
+
+-- Multi-day events (for Anomaly Detection, Event Trend & Retention cohorts)
+INSERT INTO events_fact (
+  event_id, tenant_id, event_time, user_id, device_id, account_id,
+  event_category, event_name, event_action, session_id, session_seq,
+  platform, os, app_version, channel, country, network, referer
+) VALUES
+  ('evt_d25_01', 1, now() - INTERVAL 6 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d25_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d25_02', 1, now() - INTERVAL 6 DAY + INTERVAL 1 MINUTE, 1002, 'dev_1002', 'acc_1002', 'lifecycle', 'app_launch', 'open', 's_d25_2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d25_03', 1, now() - INTERVAL 6 DAY + INTERVAL 5 MINUTE, 1001, 'dev_1001', 'acc_1001', 'view', 'view_home', 'view', 's_d25_1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d25_04', 1, now() - INTERVAL 6 DAY + INTERVAL 6 MINUTE, 1003, 'dev_1003', 'acc_1003', 'view', 'view_home', 'view', 's_d25_3', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d26_01', 1, now() - INTERVAL 5 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d26_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d26_02', 1, now() - INTERVAL 5 DAY + INTERVAL 1 MINUTE, 1002, 'dev_1002', 'acc_1002', 'lifecycle', 'app_launch', 'open', 's_d26_2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d26_03', 1, now() - INTERVAL 5 DAY + INTERVAL 2 MINUTE, 1004, 'dev_1004', 'acc_1004', 'lifecycle', 'app_launch', 'open', 's_d26_3', 1, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', ''),
+  ('evt_d26_04', 1, now() - INTERVAL 5 DAY + INTERVAL 5 MINUTE, 1001, 'dev_1001', 'acc_1001', 'view', 'view_home', 'view', 's_d26_1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d27_01', 1, now() - INTERVAL 4 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d27_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d27_02', 1, now() - INTERVAL 4 DAY + INTERVAL 1 MINUTE, 1003, 'dev_1003', 'acc_1003', 'lifecycle', 'app_launch', 'open', 's_d27_2', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d27_03', 1, now() - INTERVAL 4 DAY + INTERVAL 2 MINUTE, 1005, 'dev_1005', 'acc_1005', 'view', 'view_home', 'view', 's_d27_3', 1, 'mini_program', 'iOS 18', '2.1.0', 'wechat', 'CN', '5g', ''),
+  ('evt_d28_01', 1, now() - INTERVAL 3 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d28_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d28_02', 1, now() - INTERVAL 3 DAY + INTERVAL 2 MINUTE, 1002, 'dev_1002', 'acc_1002', 'lifecycle', 'app_launch', 'open', 's_d28_2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d28_03', 1, now() - INTERVAL 3 DAY + INTERVAL 3 MINUTE, 1004, 'dev_1004', 'acc_1004', 'lifecycle', 'app_launch', 'open', 's_d28_3', 1, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', ''),
+  ('evt_d28_04', 1, now() - INTERVAL 3 DAY + INTERVAL 4 MINUTE, 1008, 'dev_1008', 'acc_1008', 'lifecycle', 'app_launch', 'open', 's_d28_4', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d28_05', 1, now() - INTERVAL 3 DAY + INTERVAL 5 MINUTE, 1001, 'dev_1001', 'acc_1001', 'view', 'view_home', 'view', 's_d28_1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d28_06', 1, now() - INTERVAL 3 DAY + INTERVAL 6 MINUTE, 1002, 'dev_1002', 'acc_1002', 'view', 'view_home', 'view', 's_d28_2', 2, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d29_01', 1, now() - INTERVAL 2 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d29_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d29_02', 1, now() - INTERVAL 2 DAY + INTERVAL 1 MINUTE, 1005, 'dev_1005', 'acc_1005', 'lifecycle', 'app_launch', 'open', 's_d29_2', 1, 'mini_program', 'iOS 18', '2.1.0', 'wechat', 'CN', '5g', ''),
+  ('evt_d29_03', 1, now() - INTERVAL 2 DAY + INTERVAL 5 MINUTE, 1001, 'dev_1001', 'acc_1001', 'view', 'view_home', 'view', 's_d29_1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d29_04', 1, now() - INTERVAL 2 DAY + INTERVAL 8 MINUTE, 1003, 'dev_1003', 'acc_1003', 'view', 'view_home', 'view', 's_d29_3', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d29_05', 1, now() - INTERVAL 2 DAY + INTERVAL 10 MINUTE, 1008, 'dev_1008', 'acc_1008', 'interaction', 'click', 'tap', 's_d29_4', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d30_01', 1, now() - INTERVAL 1 DAY, 1001, 'dev_1001', 'acc_1001', 'lifecycle', 'app_launch', 'open', 's_d30_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d30_02', 1, now() - INTERVAL 1 DAY + INTERVAL 1 MINUTE, 1002, 'dev_1002', 'acc_1002', 'lifecycle', 'app_launch', 'open', 's_d30_2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d30_03', 1, now() - INTERVAL 1 DAY + INTERVAL 2 MINUTE, 1003, 'dev_1003', 'acc_1003', 'lifecycle', 'app_launch', 'open', 's_d30_3', 1, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d30_04', 1, now() - INTERVAL 1 DAY + INTERVAL 5 MINUTE, 1001, 'dev_1001', 'acc_1001', 'view', 'view_home', 'view', 's_d30_1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', ''),
+  ('evt_d30_05', 1, now() - INTERVAL 1 DAY + INTERVAL 6 MINUTE, 1002, 'dev_1002', 'acc_1002', 'view', 'view_home', 'view', 's_d30_2', 2, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', ''),
+  ('evt_d30_06', 1, now() - INTERVAL 1 DAY + INTERVAL 7 MINUTE, 1003, 'dev_1003', 'acc_1003', 'interaction', 'click', 'tap', 's_d30_3', 2, 'web', 'Windows 11', '2.1.0', 'web', 'CN', 'wifi', ''),
+  ('evt_d30_07', 1, now() - INTERVAL 1 DAY + INTERVAL 8 MINUTE, 1004, 'dev_1004', 'acc_1004', 'interaction', 'click', 'tap', 's_d30_4', 1, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', '');
+
+-- Game level analysis demo events (lvl_101 / lvl_102 / lvl_103)
+INSERT INTO events_fact (
+  event_id, tenant_id, event_time, user_id, device_id, account_id,
+  event_category, event_name, event_action, object_type, object_id, object_name,
+  session_id, session_seq, platform, os, app_version, channel, country, network,
+  metrics, context
+) VALUES
+  ('evt_lvl_101_s1', 1, now() - INTERVAL 90 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_start', 'start', 'level', 'lvl_101', '1-1 新手森林', 'sess_g1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_101_f1', 1, now() - INTERVAL 88 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_finish', 'finish', 'level', 'lvl_101', '1-1 新手森林', 'sess_g1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map('score', 980.0), map('stars', '3')),
+  ('evt_lvl_101_s2', 1, now() - INTERVAL 85 MINUTE, 1002, 'dev_1002', 'acc_1002', 'game', 'level_start', 'start', 'level', 'lvl_101', '1-1 新手森林', 'sess_g2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', map(), map()),
+  ('evt_lvl_101_f2', 1, now() - INTERVAL 83 MINUTE, 1002, 'dev_1002', 'acc_1002', 'game', 'level_finish', 'finish', 'level', 'lvl_101', '1-1 新手森林', 'sess_g2', 2, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', map('score', 860.0), map('stars', '2')),
+  ('evt_lvl_101_s3', 1, now() - INTERVAL 80 MINUTE, 1003, 'dev_1003', 'acc_1003', 'game', 'level_start', 'start', 'level', 'lvl_101', '1-1 新手森林', 'sess_g3', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_101_f3', 1, now() - INTERVAL 78 MINUTE, 1003, 'dev_1003', 'acc_1003', 'game', 'level_finish', 'finish', 'level', 'lvl_101', '1-1 新手森林', 'sess_g3', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map('score', 990.0), map('stars', '3')),
+  ('evt_lvl_102_s1', 1, now() - INTERVAL 70 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_start', 'start', 'level', 'lvl_102', '1-2 迷雾矿洞', 'sess_g1', 3, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_102_f1', 1, now() - INTERVAL 68 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_finish', 'finish', 'level', 'lvl_102', '1-2 迷雾矿洞', 'sess_g1', 4, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map('score', 750.0), map('stars', '2')),
+  ('evt_lvl_102_s2', 1, now() - INTERVAL 65 MINUTE, 1002, 'dev_1002', 'acc_1002', 'game', 'level_start', 'start', 'level', 'lvl_102', '1-2 迷雾矿洞', 'sess_g2', 3, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', map(), map()),
+  ('evt_lvl_102_x2', 1, now() - INTERVAL 63 MINUTE, 1002, 'dev_1002', 'acc_1002', 'game', 'level_fail', 'fail', 'level', 'lvl_102', '1-2 迷雾矿洞', 'sess_g2', 4, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', map(), map()),
+  ('evt_lvl_103_s1', 1, now() - INTERVAL 60 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_start', 'start', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g1', 5, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_103_x1', 1, now() - INTERVAL 58 MINUTE, 1001, 'dev_1001', 'acc_1001', 'game', 'level_fail', 'fail', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g1', 6, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_103_s2', 1, now() - INTERVAL 55 MINUTE, 1003, 'dev_1003', 'acc_1003', 'game', 'level_start', 'start', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g3', 3, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_103_x2', 1, now() - INTERVAL 53 MINUTE, 1003, 'dev_1003', 'acc_1003', 'game', 'level_fail', 'fail', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g3', 4, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', map(), map()),
+  ('evt_lvl_103_s3', 1, now() - INTERVAL 50 MINUTE, 1004, 'dev_1004', 'acc_1004', 'game', 'level_start', 'start', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g4', 1, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', map(), map()),
+  ('evt_lvl_103_f3', 1, now() - INTERVAL 48 MINUTE, 1004, 'dev_1004', 'acc_1004', 'game', 'level_finish', 'finish', 'level', 'lvl_103', '1-3 暗影堡垒', 'sess_g4', 2, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', map('score', 820.0), map('stars', '3'));
+
+-- Multi-server retention demo events (s1 / s2 / s3 across D0..D6)
+INSERT INTO events_fact (
+  event_id, tenant_id, event_time, user_id, device_id, account_id,
+  event_category, event_name, event_action, session_id, session_seq,
+  platform, os, app_version, channel, country, network, server_id
+) VALUES
+  ('evt_srv_s1_u1_d0', 1, now() - INTERVAL 6 DAY, 3001, 'dev_3001', 'acc_3001', 'game', 'app_launch', 'open', 'ss_1_0', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u1_d1', 1, now() - INTERVAL 5 DAY, 3001, 'dev_3001', 'acc_3001', 'game', 'app_launch', 'open', 'ss_1_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u1_d3', 1, now() - INTERVAL 3 DAY, 3001, 'dev_3001', 'acc_3001', 'game', 'app_launch', 'open', 'ss_1_3', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u1_d6', 1, now(), 3001, 'dev_3001', 'acc_3001', 'game', 'app_launch', 'open', 'ss_1_6', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u2_d0', 1, now() - INTERVAL 6 DAY + INTERVAL 1 HOUR, 3002, 'dev_3002', 'acc_3002', 'game', 'app_launch', 'open', 'ss_2_0', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's1'),
+  ('evt_srv_s1_u2_d1', 1, now() - INTERVAL 5 DAY + INTERVAL 1 HOUR, 3002, 'dev_3002', 'acc_3002', 'game', 'app_launch', 'open', 'ss_2_1', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's1'),
+  ('evt_srv_s1_u2_d2', 1, now() - INTERVAL 4 DAY + INTERVAL 1 HOUR, 3002, 'dev_3002', 'acc_3002', 'game', 'app_launch', 'open', 'ss_2_2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's1'),
+  ('evt_srv_s1_u3_d0', 1, now() - INTERVAL 6 DAY + INTERVAL 2 HOUR, 3003, 'dev_3003', 'acc_3003', 'game', 'app_launch', 'open', 'ss_3_0', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u3_d1', 1, now() - INTERVAL 5 DAY + INTERVAL 2 HOUR, 3003, 'dev_3003', 'acc_3003', 'game', 'app_launch', 'open', 'ss_3_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's1'),
+  ('evt_srv_s1_u4_d0', 1, now() - INTERVAL 6 DAY + INTERVAL 3 HOUR, 3004, 'dev_3004', 'acc_3004', 'game', 'app_launch', 'open', 'ss_4_0', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'US', 'wifi', 's1'),
+  ('evt_srv_s2_u1_d0', 1, now() - INTERVAL 5 DAY, 3011, 'dev_3011', 'acc_3011', 'game', 'app_launch', 'open', 'ss_11_0', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's2'),
+  ('evt_srv_s2_u1_d1', 1, now() - INTERVAL 4 DAY, 3011, 'dev_3011', 'acc_3011', 'game', 'app_launch', 'open', 'ss_11_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's2'),
+  ('evt_srv_s2_u1_d3', 1, now() - INTERVAL 2 DAY, 3011, 'dev_3011', 'acc_3011', 'game', 'app_launch', 'open', 'ss_11_3', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's2'),
+  ('evt_srv_s2_u1_d5', 1, now(), 3011, 'dev_3011', 'acc_3011', 'game', 'app_launch', 'open', 'ss_11_5', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's2'),
+  ('evt_srv_s2_u2_d0', 1, now() - INTERVAL 5 DAY + INTERVAL 1 HOUR, 3012, 'dev_3012', 'acc_3012', 'game', 'app_launch', 'open', 'ss_12_0', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's2'),
+  ('evt_srv_s2_u2_d1', 1, now() - INTERVAL 4 DAY + INTERVAL 1 HOUR, 3012, 'dev_3012', 'acc_3012', 'game', 'app_launch', 'open', 'ss_12_1', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's2'),
+  ('evt_srv_s2_u3_d0', 1, now() - INTERVAL 5 DAY + INTERVAL 2 HOUR, 3013, 'dev_3013', 'acc_3013', 'game', 'app_launch', 'open', 'ss_13_0', 1, 'web', 'macOS 15', '2.1.0', 'web', 'CN', 'wifi', 's2'),
+  ('evt_srv_s3_u1_d0', 1, now() - INTERVAL 4 DAY, 3021, 'dev_3021', 'acc_3021', 'game', 'app_launch', 'open', 'ss_21_0', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's3'),
+  ('evt_srv_s3_u1_d1', 1, now() - INTERVAL 3 DAY, 3021, 'dev_3021', 'acc_3021', 'game', 'app_launch', 'open', 'ss_21_1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's3'),
+  ('evt_srv_s3_u1_d2', 1, now() - INTERVAL 2 DAY, 3021, 'dev_3021', 'acc_3021', 'game', 'app_launch', 'open', 'ss_21_2', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's3'),
+  ('evt_srv_s3_u1_d4', 1, now(), 3021, 'dev_3021', 'acc_3021', 'game', 'app_launch', 'open', 'ss_21_4', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 's3'),
+  ('evt_srv_s3_u2_d0', 1, now() - INTERVAL 4 DAY + INTERVAL 1 HOUR, 3022, 'dev_3022', 'acc_3022', 'game', 'app_launch', 'open', 'ss_22_0', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 's3');
+
+-- Game economy demo events (gold / diamond / energy source & sink)
+INSERT INTO events_fact (
+  event_id, tenant_id, event_time, user_id, device_id, account_id,
+  event_category, event_name, event_action, object_type, object_id, object_name,
+  session_id, session_seq, platform, os, app_version, channel, country, network, amount
+) VALUES
+  ('evt_eco_01', 1, now() - INTERVAL 40 MINUTE, 1001, 'dev_1001', 'acc_1001', 'economy', 'coin_reward', 'gain', 'item', 'cur_gold', 'gold', 'sess_e1', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 1200.00),
+  ('evt_eco_02', 1, now() - INTERVAL 38 MINUTE, 1002, 'dev_1002', 'acc_1002', 'economy', 'coin_reward', 'gain', 'item', 'cur_gold', 'gold', 'sess_e2', 1, 'android', 'Android 14', '2.1.0', 'googleplay', 'CN', '5g', 850.00),
+  ('evt_eco_03', 1, now() - INTERVAL 35 MINUTE, 1001, 'dev_1001', 'acc_1001', 'economy', 'item_buy', 'spend', 'item', 'cur_gold', 'gold', 'sess_e1', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', -1450.00),
+  ('evt_eco_04', 1, now() - INTERVAL 30 MINUTE, 1003, 'dev_1003', 'acc_1003', 'economy', 'coin_reward', 'gain', 'item', 'cur_diamond', 'diamond', 'sess_e3', 1, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 500.00),
+  ('evt_eco_05', 1, now() - INTERVAL 28 MINUTE, 1001, 'dev_1001', 'acc_1001', 'economy', 'coin_reward', 'gain', 'item', 'cur_diamond', 'diamond', 'sess_e1', 3, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', 320.00),
+  ('evt_eco_06', 1, now() - INTERVAL 25 MINUTE, 1003, 'dev_1003', 'acc_1003', 'economy', 'item_buy', 'spend', 'item', 'cur_diamond', 'diamond', 'sess_e3', 2, 'ios', 'iOS 18', '2.1.0', 'appstore', 'CN', 'wifi', -480.00),
+  ('evt_eco_07', 1, now() - INTERVAL 20 MINUTE, 1004, 'dev_1004', 'acc_1004', 'economy', 'coin_reward', 'gain', 'item', 'cur_energy', 'energy', 'sess_e4', 1, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', 120.00),
+  ('evt_eco_08', 1, now() - INTERVAL 18 MINUTE, 1004, 'dev_1004', 'acc_1004', 'economy', 'item_buy', 'spend', 'item', 'cur_energy', 'energy', 'sess_e4', 2, 'web', 'macOS 15', '2.1.0', 'web', 'US', 'wifi', -160.00);

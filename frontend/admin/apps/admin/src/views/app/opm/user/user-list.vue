@@ -239,8 +239,7 @@ const gridOptions: VxeGridProps<User> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      // 详情/编辑/删除 3 个图标按钮约 130px，120 会把删除钮挤出 fixed 列容器裁掉不可点
-      width: 160,
+      width: 220,
     },
   ],
 };
@@ -390,15 +389,21 @@ watch(
     <template #action="{ row }">
       <a-button
         type="link"
+        size="small"
         :icon="h(LucideInfo)"
         @click.stop="handleDetail(row)"
-      />
+      >
+        {{ $t('page.analytics.view') }}
+      </a-button>
 
       <a-button
         type="link"
+        size="small"
         :icon="h(LucideFilePenLine)"
         @click.stop="handleEdit(row)"
-      />
+      >
+        {{ $t('common.edit') }}
+      </a-button>
       <a-popconfirm
         :cancel-text="$t('ui.button.cancel')"
         :ok-text="$t('ui.button.ok')"
@@ -409,7 +414,9 @@ watch(
         "
         @confirm="handleDelete(row)"
       >
-        <a-button danger type="link" :icon="h(LucideTrash2)" />
+        <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+          {{ $t('common.delete') }}
+        </a-button>
       </a-popconfirm>
     </template>
   </Grid>

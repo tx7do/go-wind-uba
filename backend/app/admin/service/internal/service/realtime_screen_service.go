@@ -87,7 +87,7 @@ func (s *RealtimeScreenService) Subscribe(ctx context.Context) (*emptypb.Empty, 
 	if token == "" {
 		return nil, adminV1.ErrorUnauthorized("missing access token")
 	}
-	operator, err := pkgmetadata.FromServerContext(ctx)
+	operator, err := pkgmetadata.FromClientContext(ctx)
 	if err != nil || operator == nil {
 		return nil, adminV1.ErrorUnauthorized("operator context required")
 	}

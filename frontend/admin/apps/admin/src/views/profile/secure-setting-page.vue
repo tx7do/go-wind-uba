@@ -1,43 +1,47 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
+
 import { Page } from '@vben/common-ui';
 
 import { List } from 'ant-design-vue';
 
+import { $t } from '#/locales';
+
 const ListItem = List.Item;
 const ListItemMeta = List.Item.Meta;
 
-const secureSettingList = [
+const secureSettingList = computed(() => [
   {
     key: '1',
-    title: '账户密码',
-    description: '当前密码强度：：强',
-    extra: '修改',
+    title: $t('page.user.profile.security.passwordTitle'),
+    description: $t('page.user.profile.security.passwordDesc'),
+    extra: $t('page.user.profile.security.actionModify'),
   },
   {
     key: '2',
-    title: '密保手机',
-    description: '已绑定手机：：138****8293',
-    extra: '修改',
+    title: $t('page.user.profile.security.phoneTitle'),
+    description: $t('page.user.profile.security.phoneDesc'),
+    extra: $t('page.user.profile.security.actionModify'),
   },
   {
     key: '3',
-    title: '密保问题',
-    description: '未设置密保问题，密保问题可有效保护账户安全',
-    extra: '修改',
+    title: $t('page.user.profile.security.questionTitle'),
+    description: $t('page.user.profile.security.questionDesc'),
+    extra: $t('page.user.profile.security.actionModify'),
   },
   {
     key: '4',
-    title: '备用邮箱',
-    description: '已绑定邮箱：：ant***sign.com',
-    extra: '修改',
+    title: $t('page.user.profile.security.emailTitle'),
+    description: $t('page.user.profile.security.emailDesc'),
+    extra: $t('page.user.profile.security.actionModify'),
   },
   {
     key: '5',
-    title: 'MFA 设备',
-    description: '未绑定 MFA 设备，绑定后，可以进行二次确认',
-    extra: '修改',
+    title: $t('page.user.profile.security.mfaTitle'),
+    description: $t('page.user.profile.security.mfaDesc'),
+    extra: $t('page.user.profile.security.actionModify'),
   },
-];
+]);
 </script>
 
 <template>

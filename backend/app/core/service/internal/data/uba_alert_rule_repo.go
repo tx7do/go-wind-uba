@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/jinzhu/copier"
 	"github.com/tx7do/go-utils/copierutil"
 	"github.com/tx7do/go-utils/mapper"
 	"github.com/tx7do/go-utils/timeutil"
@@ -67,12 +68,72 @@ func (r *AlertRuleRepo) init() {
 
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
-	r.mapper.AppendConverters(r.aggregatorConverter.NewConverterPair())
-	r.mapper.AppendConverters(r.comparisonConverter.NewConverterPair())
+	r.mapper.AppendConverters(mapper.NewGenericTypeConverterPair(
+		ubaV1.AlertAggregator(0), "",
+		aggregatorToEntity, aggregatorToDTO,
+	))
+	r.mapper.AppendConverters(mapper.NewGenericTypeConverterPair(
+		ubaV1.AlertComparison(0), "",
+		comparisonToEntity, comparisonToDTO,
+	))
 	r.mapper.AppendConverters(mapper.NewGenericTypeConverterPair(
 		[]ubaV1.AlertChannel{}, []string{},
 		channelToEntity, channelToDTO,
 	))
+	r.mapper.AppendConverters([]copier.TypeConverter{
+		{
+			SrcType: "",
+			DstType: (*ubaV1.AlertAggregator)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.(string)
+				if !ok || s == "" {
+					return (*ubaV1.AlertAggregator)(nil), nil
+				}
+				v := aggregatorToDTO(s)
+				return &v, nil
+			},
+		},
+		{
+			SrcType: "",
+			DstType: (*ubaV1.AlertComparison)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.(string)
+				if !ok || s == "" {
+					return (*ubaV1.AlertComparison)(nil), nil
+				}
+				v := comparisonToDTO(s)
+				return &v, nil
+			},
+		},
+	})
+}
+
+func aggregatorToEntity(src ubaV1.AlertAggregator) string {
+	return src.String()
+}
+
+func aggregatorToDTO(src string) ubaV1.AlertAggregator {
+	if v, ok := ubaV1.AlertAggregator_value[src]; ok {
+		return ubaV1.AlertAggregator(v)
+	}
+	if v, ok := ubaV1.AlertAggregator_value["ALERT_AGGREGATOR_"+src]; ok {
+		return ubaV1.AlertAggregator(v)
+	}
+	return ubaV1.AlertAggregator_ALERT_AGGREGATOR_UNSPECIFIED
+}
+
+func comparisonToEntity(src ubaV1.AlertComparison) string {
+	return src.String()
+}
+
+func comparisonToDTO(src string) ubaV1.AlertComparison {
+	if v, ok := ubaV1.AlertComparison_value[src]; ok {
+		return ubaV1.AlertComparison(v)
+	}
+	if v, ok := ubaV1.AlertComparison_value["ALERT_COMPARISON_"+src]; ok {
+		return ubaV1.AlertComparison(v)
+	}
+	return ubaV1.AlertComparison_ALERT_COMPARISON_UNSPECIFIED
 }
 
 func channelToEntity(src []ubaV1.AlertChannel) []string {

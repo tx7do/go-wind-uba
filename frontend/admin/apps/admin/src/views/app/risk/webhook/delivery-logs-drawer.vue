@@ -35,61 +35,69 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </script>
 
 <template>
-  <Drawer :title="$t('page.webhook.deliveryLogs')" class="w-[860px]">
+  <Drawer
+    :show-confirm-button="false"
+    :title="$t('page.webhook.deliveryLogs')"
+    class="w-[860px]"
+  >
     <a-spin :spinning="loading">
-      <a-table
-        :data-source="logs"
-        :pagination="{ pageSize: 10 }"
-        row-key="id"
+      <vxe-table
+        :column-config="{ resizable: true }"
+        :data="logs"
+        :max-height="460"
+        :row-config="{ keyField: 'id' }"
+        border="inner"
+        round
+        show-overflow
         size="small"
       >
-        <a-table-column
+        <vxe-column
           :title="$t('page.webhook.log.eventType')"
-          data-index="eventType"
           :width="130"
+          field="eventType"
         />
-        <a-table-column
+        <vxe-column
           :title="$t('page.webhook.log.success')"
-          data-index="success"
           :width="90"
+          field="success"
         >
-          <template #default="{ text }">
-            <a-tag :color="text ? 'green' : 'red'">
+          <template #default="{ row }">
+            <a-tag :color="row.success ? 'green' : 'red'">
               {{
-                text ? $t('page.webhook.log.ok') : $t('page.webhook.log.failed')
+                row.success ? $t('page.webhook.log.ok') : $t('page.webhook.log.failed')
               }}
             </a-tag>
           </template>
-        </a-table-column>
-        <a-table-column
+        </vxe-column>
+        <vxe-column
           :title="$t('page.webhook.log.statusCode')"
-          data-index="statusCode"
           :width="100"
+          field="statusCode"
         />
-        <a-table-column
+        <vxe-column
           :title="$t('page.webhook.log.retryCount')"
-          data-index="retryCount"
           :width="90"
+          field="retryCount"
         />
-        <a-table-column
+        <vxe-column
           :title="$t('page.webhook.log.errorMessage')"
-          data-index="errorMessage"
-          :width="200"
+          :min-width="200"
+          field="errorMessage"
         >
-          <template #default="{ text }">
-            {{ text || '-' }}
+          <template #default="{ row }">
+            {{ row.errorMessage || '-' }}
           </template>
-        </a-table-column>
-        <a-table-column
+        </vxe-column>
+        <vxe-column
           :title="$t('page.webhook.log.sentAt')"
-          data-index="sentAt"
           :width="170"
+          field="sentAt"
         >
-          <template #default="{ text }">
-            {{ text ? new Date(text).toLocaleString() : '-' }}
+          <template #default="{ row }">
+            {{ row.sentAt ? new Date(row.sentAt).toLocaleString() : '-' }}
           </template>
-        </a-table-column>
-      </a-table>
+        </vxe-column>
+      </vxe-table>
     </a-spin>
   </Drawer>
 </template>

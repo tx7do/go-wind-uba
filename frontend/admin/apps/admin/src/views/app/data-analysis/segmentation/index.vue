@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import type {
-  ubaservicev1_SegmentationResponse,
   ubaservicev1_SegmentCondition,
+  ubaservicev1_SegmentationResponse,
 } from '#/generated/api/admin/service/v1';
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import { $t } from '@vben/locales';
 
 import { notification } from 'ant-design-vue';
@@ -15,21 +16,30 @@ import { fetchSegmentation, lastDaysRange, useCreateSegment } from '#/api';
 import { exportCsv } from '#/utils/csv-export';
 
 import AnalyticsToolbar from '../components/analytics-toolbar.vue';
+import { useEventOptions } from '../components/use-event-options';
+
+const { eventOptions } = useEventOptions();
 
 const range = ref(lastDaysRange(7));
 const loading = ref(false);
 
-// 做过的事件（include[0]）
-const includeEvent = ref('view_home');
+const includeEvent = ref<string>('view_home');
 const includeMinTimes = ref(1);
-// 未做过的事件（exclude[0]，可空）
-const excludeEvent = ref('');
+const excludeEvent = ref<string | undefined>(undefined);
 
 const data = ref<ubaservicev1_SegmentationResponse>();
 
 const { mutateAsync: createSegment } = useCreateSegment();
 
-// 把当前圈选条件保存为持久化分群（立即刷新一次以拿到人数）
+const rows = computed(() =>
+  (data.value?.userIds ?? []).map((id, index) => ({
+    index: index + 1,
+    userId: String(id),
+  })),
+);
+const hasData = computed(() => rows.value.length > 0);
+const matchedTotal = computed(() => Number(data.value?.total ?? 0));
+
 async function saveAsSegment() {
   if (!includeEvent.value) {
     notification.warning({
@@ -38,22 +48,22 @@ async function saveAsSegment() {
     return;
   }
 
-  const name = `圈选_${includeEvent.value}_${new Date().toISOString().slice(0, 10)}`;
+  const name = `${$t('page.analytics.segmentAutoPrefix')}_${includeEvent.value}_${new Date().toISOString().slice(0, 10)}`;
   try {
     await createSegment({
-      name,
       definition: {
-        timeRange: range.value,
+        exclude: excludeEvent.value ? [{ eventName: excludeEvent.value }] : [],
         include: [
           {
             eventName: includeEvent.value,
             minTimes: includeMinTimes.value || 1,
           },
         ],
-        exclude: excludeEvent.value ? [{ eventName: excludeEvent.value }] : [],
         limit: 50_000,
+        timeRange: range.value,
       },
       enabled: true,
+      name,
       refreshOnCreate: true,
     } as any);
     notification.success({
@@ -65,19 +75,23 @@ async function saveAsSegment() {
 }
 
 async function load() {
+  if (!includeEvent.value) {
+    data.value = undefined;
+    return;
+  }
   loading.value = true;
   try {
     const include: ubaservicev1_SegmentCondition[] = [
-      { eventName: includeEvent.value, minTimes: includeMinTimes.value },
+      { eventName: includeEvent.value, minTimes: includeMinTimes.value || 1 },
     ];
     const exclude: ubaservicev1_SegmentCondition[] = excludeEvent.value
       ? [{ eventName: excludeEvent.value }]
       : [];
 
     data.value = await fetchSegmentation({
-      timeRange: range.value,
-      include,
       exclude,
+      include,
+      timeRange: range.value,
     });
   } catch {
     data.value = undefined;
@@ -88,121 +102,244 @@ async function load() {
 
 function onToolbarChange(payload: { endMs: number; startMs: number }) {
   range.value = { endMs: payload.endMs, startMs: payload.startMs };
-  load();
+  void load();
 }
 
-// 导出圈选命中的用户 ID 为 CSV
 function handleExport() {
-  const resp = data.value;
-  if (!resp) return;
+  if (!hasData.value) return;
   exportCsv(
     'segmentation-users',
     ['userId'],
-    (resp.userIds || []).map((id) => [id]),
+    rows.value.map((r) => [r.userId]),
   );
 }
 
-// 用户表格数据源
-function tableRows() {
-  const ids = data.value?.userIds ?? [];
-  return ids.map((id, index) => ({ index: index + 1, userId: id }));
-}
+void load();
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-semibold">
-        {{ $t('page.analytics.segmentation') }}
-      </h3>
-      <div class="flex items-center gap-2">
+    <!-- 顶部标题栏 -->
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg"
+        >
+          <IconifyIcon class="size-5" icon="lucide:users" />
+        </div>
+        <div>
+          <h3 class="text-foreground text-base leading-tight font-semibold">
+            {{ $t('page.analytics.segmentation') }}
+          </h3>
+          <p class="text-muted-foreground mt-0.5 text-xs">
+            {{ $t('page.analytics.didEvent') }} {{ includeEvent || '—' }} ≥
+            {{ includeMinTimes }} {{ $t('page.analytics.times') }}
+            <template v-if="excludeEvent">
+              · {{ $t('page.analytics.didNotEvent') }} {{ excludeEvent }}
+            </template>
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
         <AnalyticsToolbar
-          :show-granularity="false"
           :end-ms="range.endMs"
+          :show-granularity="false"
           :start-ms="range.startMs"
           @change="onToolbarChange"
         />
-        <a-button :disabled="!data" @click="handleExport">
+        <a-button :loading="loading" @click="load">
+          <template #icon>
+            <IconifyIcon class="size-3.5" icon="lucide:refresh-cw" />
+          </template>
+        </a-button>
+        <a-button :disabled="!hasData" @click="handleExport">
+          <template #icon>
+            <IconifyIcon class="size-3.5" icon="lucide:download" />
+          </template>
           {{ $t('page.analytics.exportCsv') }}
         </a-button>
         <a-button type="primary" @click="saveAsSegment">
+          <template #icon>
+            <IconifyIcon class="size-3.5" icon="lucide:bookmark-plus" />
+          </template>
           {{ $t('page.analytics.saveAsSegment') }}
         </a-button>
       </div>
     </div>
 
-    <!-- 参数 -->
-    <div class="bg-background mb-4 rounded-lg p-4">
-      <div class="flex flex-wrap items-center gap-4">
-        <div class="flex items-center gap-2">
-          <span class="text-muted-foreground text-sm">{{
-            $t('page.analytics.didEvent')
-          }}</span>
-          <a-input
-            v-model:value="includeEvent"
-            class="w-44"
-            :placeholder="$t('page.analytics.eventName')"
-          />
-          <span class="text-muted-foreground text-sm">{{
-            $t('page.analytics.atLeast')
-          }}</span>
-          <a-input-number
-            v-model:value="includeMinTimes"
-            class="w-24"
-            :min="1"
-          />
+    <!-- 圈选条件构建器 -->
+    <div
+      class="border-border/70 bg-card mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 shadow-sm"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500"
+        >
+          {{ $t('page.analytics.didEvent') }}
+        </span>
+        <a-select
+          v-model:value="includeEvent"
+          :options="eventOptions"
+          :placeholder="$t('page.analytics.eventName')"
+          class="w-52"
+          option-filter-prop="label"
+          show-search
+          size="small"
+          @change="load"
+        />
+        <span class="text-muted-foreground text-xs">
+          {{ $t('page.analytics.atLeast') }}
+        </span>
+        <a-input-number
+          v-model:value="includeMinTimes"
+          :min="1"
+          class="w-20"
+          size="small"
+          @press-enter="load"
+        />
+        <span class="text-muted-foreground text-xs">
           {{ $t('page.analytics.times') }}
+        </span>
+      </div>
+
+      <div class="bg-border/70 hidden h-5 w-px sm:block" />
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="rounded bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-500"
+        >
+          {{ $t('page.analytics.didNotEvent') }}
+        </span>
+        <a-select
+          v-model:value="excludeEvent"
+          :options="eventOptions"
+          :placeholder="$t('page.analytics.eventNameOptional')"
+          allow-clear
+          class="w-52"
+          option-filter-prop="label"
+          show-search
+          size="small"
+          @change="load"
+        />
+      </div>
+
+      <a-button :loading="loading" size="small" type="primary" @click="load">
+        <template #icon>
+          <IconifyIcon class="size-3.5" icon="lucide:play" />
+        </template>
+        {{ $t('page.analytics.runAnalysis') }}
+      </a-button>
+    </div>
+
+    <!-- 3 KPI 卡片 -->
+    <div class="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div class="border-border/70 bg-card rounded-xl border p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-muted-foreground text-xs font-medium">
+            {{ $t('page.analytics.matchedUsers') }}
+          </span>
+          <span
+            class="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 dark:bg-blue-500/15 dark:text-blue-400"
+          >
+            <IconifyIcon class="size-4" icon="lucide:users" />
+          </span>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-muted-foreground text-sm">{{
-            $t('page.analytics.didNotEvent')
-          }}</span>
-          <a-input
-            v-model:value="excludeEvent"
-            class="w-44"
-            :placeholder="$t('page.analytics.eventNameOptional')"
-            allow-clear
-          />
+        <div
+          class="text-foreground mt-2 text-2xl font-semibold tracking-tight tabular-nums"
+        >
+          {{ matchedTotal.toLocaleString() }}
         </div>
-        <a-button type="primary" :loading="loading" @click="load">
-          {{ $t('ui.button.ok') }}
-        </a-button>
+      </div>
+
+      <div class="border-border/70 bg-card rounded-xl border p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-muted-foreground text-xs font-medium">
+            {{ $t('page.analytics.didEvent') }}
+          </span>
+          <span
+            class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-400"
+          >
+            <IconifyIcon class="size-4" icon="lucide:check-circle-2" />
+          </span>
+        </div>
+        <div class="text-foreground mt-2 truncate text-lg font-semibold">
+          {{ includeEvent || '—' }}
+          <span class="text-muted-foreground ml-1 text-xs font-normal tabular-nums">
+            ≥ {{ includeMinTimes }}
+          </span>
+        </div>
+      </div>
+
+      <div class="border-border/70 bg-card rounded-xl border p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-muted-foreground text-xs font-medium">
+            {{ $t('page.analytics.didNotEvent') }}
+          </span>
+          <span
+            class="flex size-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-500 dark:bg-rose-500/15 dark:text-rose-400"
+          >
+            <IconifyIcon class="size-4" icon="lucide:ban" />
+          </span>
+        </div>
+        <div class="text-foreground mt-2 truncate text-lg font-semibold">
+          {{ excludeEvent || '—' }}
+        </div>
       </div>
     </div>
 
-    <!-- 命中数 -->
-    <div v-if="data" class="mb-4">
-      <a-statistic
-        :title="$t('page.analytics.matchedUsers')"
-        :value="Number(data.total ?? 0)"
-      />
-    </div>
-
     <!-- 用户列表 -->
-    <div class="bg-background relative rounded-lg p-4">
+    <div
+      class="border-border/70 bg-card relative overflow-hidden rounded-xl border shadow-sm"
+    >
       <a-spin
         v-if="loading"
         class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-[#0b0f19]/65"
       />
-      <a-table
-        v-if="data && (data.userIds?.length ?? 0) > 0"
-        :data-source="tableRows()"
-        :pagination="{ pageSize: 20 }"
-        row-key="userId"
-        size="small"
+      <div
+        class="border-border/60 flex items-center justify-between border-b px-4 py-3"
       >
-        <a-table-column :title="$t('page.analytics.index')" :width="80">
-          <template #default="{ record }">
-            {{ record.index }}
-          </template>
-        </a-table-column>
-        <a-table-column :title="$t('page.analytics.userId')" :width="160">
-          <template #default="{ record }">
-            {{ record.userId }}
-          </template>
-        </a-table-column>
-      </a-table>
-      <a-empty v-else :description="$t('page.analytics.noData')" />
+        <span class="text-foreground text-sm font-semibold">
+          {{ $t('page.analytics.segmentation') }}
+        </span>
+        <span class="text-muted-foreground text-xs tabular-nums">
+          {{ rows.length }} / {{ matchedTotal }}
+        </span>
+      </div>
+      <div class="p-3">
+        <div
+          v-if="!loading && !hasData"
+          class="flex h-[240px] items-center justify-center"
+        >
+          <a-empty :description="$t('page.analytics.noData')" />
+        </div>
+        <vxe-table
+          v-else
+          :column-config="{ resizable: true }"
+          :data="rows"
+          :max-height="460"
+          :row-config="{ keyField: 'userId' }"
+          border="inner"
+          round
+          show-overflow
+          size="small"
+        >
+          <vxe-column
+            :title="$t('page.analytics.index')"
+            :width="72"
+            align="center"
+            field="index"
+          />
+          <vxe-column
+            :min-width="200"
+            :title="$t('page.analytics.userId')"
+            field="userId"
+          >
+            <template #default="{ row }">
+              <span class="font-mono text-xs font-medium">{{ row.userId }}</span>
+            </template>
+          </vxe-column>
+        </vxe-table>
+      </div>
     </div>
   </Page>
 </template>

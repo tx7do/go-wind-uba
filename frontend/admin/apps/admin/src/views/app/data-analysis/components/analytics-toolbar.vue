@@ -55,11 +55,19 @@ const presets = computed(() => [
   },
 ]);
 
+function parseTs(value: string | undefined, fallback: dayjs.Dayjs): dayjs.Dayjs {
+  if (!value) return fallback;
+  const num = Number(value);
+  if (Number.isFinite(num) && /^\d+$/.test(value.trim())) {
+    return dayjs(num);
+  }
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed : fallback;
+}
+
 const rangeValue = computed(() => {
-  const start = props.startMs
-    ? dayjs(props.startMs)
-    : dayjs().subtract(7, 'day');
-  const end = props.endMs ? dayjs(props.endMs) : dayjs();
+  const start = parseTs(props.startMs, dayjs().subtract(7, 'day'));
+  const end = parseTs(props.endMs, dayjs());
   return [start, end] as [dayjs.Dayjs, dayjs.Dayjs];
 });
 

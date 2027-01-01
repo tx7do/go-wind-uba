@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -7,10 +7,32 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { useCreateVisualEvent, useUpdateVisualEvent } from '#/api';
+import {
+  fetchListApplications,
+  PaginationQuery,
+  useCreateVisualEvent,
+  useUpdateVisualEvent,
+} from '#/api';
 
 const { mutateAsync: createEvent } = useCreateVisualEvent();
 const { mutateAsync: updateEvent } = useUpdateVisualEvent();
+const appOptions = ref<{ label: string; value: string }[]>([]);
+
+async function loadAppOptions() {
+  try {
+    const resp = await fetchListApplications(
+      new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+    );
+    appOptions.value = (resp?.items ?? [])
+      .filter((a: any) => a.appId)
+      .map((a: any) => ({
+        label: a.name ? `${a.name} (${a.appId})` : a.appId,
+        value: String(a.appId),
+      }));
+  } catch {
+    appOptions.value = [];
+  }
+}
 
 const data = ref();
 
@@ -21,6 +43,9 @@ const getTitle = computed(() =>
 );
 
 const [BaseForm, baseFormApi] = useVbenForm({
+  commonConfig: {
+    labelWidth: 130,
+  },
   showDefaultActions: false,
   schema: [
     {
@@ -43,12 +68,16 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'appId',
       label: $t('page.visualEvent.appId'),
       componentProps: {
-        placeholder: $t('page.visualEvent.appIdPlaceholder'),
         allowClear: true,
+        class: 'w-full',
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('page.visualEvent.appIdPlaceholder'),
+        showSearch: true,
       },
     },
     {
@@ -104,6 +133,16 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
+watch(
+  appOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'appId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onCancel() {
     drawerApi.close();
@@ -141,13 +180,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      baseFormApi.setValues({
-        ...data.value?.row,
-        matchType: data.value?.row?.matchType || 'XPATH_EXACT',
-      });
+      void loadAppOptions();
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        await baseFormApi.setValues({
+          ...data.value?.row,
+          matchType: data.value?.row?.matchType || 'XPATH_EXACT',
+        });
+      }
       setLoading(false);
     }
   },

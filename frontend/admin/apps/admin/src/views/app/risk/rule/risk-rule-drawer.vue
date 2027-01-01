@@ -9,7 +9,12 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { riskLevelDict, riskTypeDict, useCreateRiskRule, useUpdateRiskRule } from '#/api';
+import {
+  riskLevelDict,
+  riskTypeDict,
+  useCreateRiskRule,
+  useUpdateRiskRule,
+} from '#/api';
 const data = ref();
 
 const getTitle = computed(() =>
@@ -142,14 +147,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
       data.value = drawerApi.getData<Record<string, any>>();
-
-      // 为表单赋值
-      baseFormApi.setValues(data.value?.row);
-
+      baseFormApi.updateSchema([
+        { fieldName: 'riskType', componentProps: { options: riskTypeDict() } },
+        {
+          fieldName: 'defaultLevel',
+          componentProps: { options: riskLevelDict() },
+        },
+      ]);
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        await baseFormApi.setValues(data.value?.row);
+      }
       setLoading(false);
     }
   },

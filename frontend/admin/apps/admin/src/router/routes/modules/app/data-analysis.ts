@@ -120,7 +120,7 @@ const dataAnalysis: RouteRecordRaw[] = [
             name: 'ClickHeatmap',
             meta: {
               order: 8,
-              icon: 'lucide:mouse-pointer-click',
+              icon: 'lucide:flame',
               title: $t('menu.dataAnalysis.click'),
               authority: BASIC_AUTH,
             },
@@ -290,7 +290,7 @@ const dataAnalysis: RouteRecordRaw[] = [
             name: 'LevelAnalysis',
             meta: {
               order: 1,
-              icon: 'lucide:triangle-right',
+              icon: 'lucide:flag',
               title: $t('menu.dataAnalysis.levelAnalysis'),
               authority: BASIC_AUTH,
             },
@@ -314,7 +314,7 @@ const dataAnalysis: RouteRecordRaw[] = [
             name: 'LTV',
             meta: {
               order: 3,
-              icon: 'lucide:trending-up',
+              icon: 'lucide:wallet',
               title: $t('menu.dataAnalysis.ltv'),
               authority: BASIC_AUTH,
             },
@@ -363,7 +363,7 @@ const dataAnalysis: RouteRecordRaw[] = [
         name: 'RealtimeScreen',
         meta: {
           order: 4,
-          icon: 'lucide:radio',
+          icon: 'lucide:monitor-dot',
           title: $t('menu.dataAnalysis.realtimeScreen'),
           authority: BASIC_AUTH,
         },

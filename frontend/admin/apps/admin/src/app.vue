@@ -548,10 +548,39 @@ html.dark .ant-card {
   border-color: #1e2a3f;
 }
 
+html.dark .vxe-table--render-default,
+html.dark .vxe-grid {
+  --vxe-ui-table-background-color: #111827;
+  --vxe-ui-table-header-background-color: #162032;
+  --vxe-ui-table-header-font-color: #cbd5e1;
+  --vxe-ui-table-body-background-color: #111827;
+  --vxe-ui-table-body-font-color: #e2e8f0;
+  --vxe-ui-table-border-color: #1e2a3f;
+  --vxe-ui-table-row-hover-background-color: #1a263b;
+  --vxe-ui-table-row-striped-background-color: #141c2e;
+  --vxe-ui-font-color: #e2e8f0;
+  --vxe-ui-layout-background-color: #111827;
+  --vxe-ui-table-column-hover-background-color: #1a263b;
+}
 html.dark .vxe-table--header-wrapper,
 html.dark .vxe-header--column {
-  background-color: #1f2937 !important;
-  color: #f8fafc !important;
+  background-color: #162032 !important;
+  color: #cbd5e1 !important;
+}
+html.dark .vxe-table--body-wrapper,
+html.dark .vxe-body--row,
+html.dark .vxe-body--column {
+  background-color: #111827;
+  color: #e2e8f0;
+}
+html.dark .vxe-body--row.row--hover,
+html.dark .vxe-body--row.row--hover .vxe-body--column {
+  background-color: #1a263b !important;
+}
+html.dark .vxe-table--border-line,
+html.dark .vxe-header--column,
+html.dark .vxe-body--column {
+  border-color: #1e2a3f !important;
 }
 html.dark .vxe-table--empty-content {
   color: #8b949e !important;

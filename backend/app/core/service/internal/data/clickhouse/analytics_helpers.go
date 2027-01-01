@@ -54,6 +54,8 @@ func allowedDimension(dim string) (string, bool) {
 		"event_category": "event_category",
 		"os":             "os",
 		"network":        "network",
+		"referer":        "referer",
+		"page_url":       "page_url",
 		// 游戏维度：events_fact 无此列，需 JOIN users_dim（见 GroupBy 的 joinUsersDim）。
 		"user_level": "user_level",
 		"vip_level":  "vip_level",

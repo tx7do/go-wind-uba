@@ -318,23 +318,64 @@ func (r *AnalyticsRepo) Funnel(ctx context.Context, req *ubaV1.FunnelRequest) (*
 		return nil, ubaV1.ErrorBadRequest("funnel requires at least 2 steps")
 	}
 	startMs, endMs := normTimeRange(req.GetTimeRange())
+	windowSec := req.GetWindowMs() / 1000
+	if windowSec <= 0 {
+		windowSec = 1800
+	}
+
+	// 使用 ClickHouse 原生 windowFunnel 做严格顺序穿透漏斗（按 windowSec 窗口匹配）。
+	conds := make([]string, len(steps))
+	inPlaceholders := make([]string, len(steps))
+	unionSelects := make([]string, len(steps))
+	args := make([]any, 0, len(steps)*2+3)
+	for i, name := range steps {
+		conds[i] = "event_name = ?"
+		inPlaceholders[i] = "?"
+		unionSelects[i] = fmt.Sprintf(
+			"SELECT %d AS step_idx, toInt64(countIf(max_step >= %d)) AS cnt FROM user_funnel",
+			i+1, i+1,
+		)
+		args = append(args, name)
+	}
+	args = append(args, time.UnixMilli(startMs), time.UnixMilli(endMs))
+	for _, name := range steps {
+		args = append(args, name)
+	}
+
+	whereClause := fmt.Sprintf("WHERE event_time >= ? AND event_time < ? AND event_name IN (%s)", strings.Join(inPlaceholders, ", "))
+	if v := req.GetAppId(); v != 0 {
+		whereClause += " AND tenant_id = ?"
+		args = append(args, v)
+	}
+
+	q := fmt.Sprintf(`WITH user_funnel AS (
+		SELECT user_id, windowFunnel(%d)(toDateTime(event_time), %s) AS max_step
+		FROM events_fact FINAL
+		%s
+		GROUP BY user_id
+	) %s`, windowSec, strings.Join(conds, ", "), whereClause, strings.Join(unionSelects, " UNION ALL "))
+
+	type stepRow struct {
+		StepIdx uint64 `db:"step_idx" ch:"step_idx"`
+		Cnt     int64  `db:"cnt" ch:"cnt"`
+	}
+	var stepRows []stepRow
+	if err := r.db.Select(ctx, &stepRows, q, args...); err != nil {
+		r.log.Errorf("Funnel windowFunnel query failed: %v", err)
+		return nil, ubaV1.ErrorInternalServerError("funnel query failed")
+	}
+
+	counts := make([]int64, len(steps))
+	for _, row := range stepRows {
+		if row.StepIdx >= 1 && row.StepIdx <= uint64(len(steps)) {
+			counts[row.StepIdx-1] = row.Cnt
+		}
+	}
 
 	resp := &ubaV1.FunnelResponse{Steps: make([]*ubaV1.FunnelStep, 0, len(steps))}
 	var prevCount int64
 	for i, name := range steps {
-		q := `SELECT count(DISTINCT user_id) AS cnt FROM events_fact FINAL
-		      WHERE event_time >= ? AND event_time < ? AND event_name = ?`
-		args := []any{time.UnixMilli(startMs), time.UnixMilli(endMs), name}
-		if v := req.GetAppId(); v != 0 {
-			q += " AND tenant_id = ?"
-			args = append(args, v)
-		}
-		q += " LIMIT 1"
-		var cnt int64
-		if err := r.db.QueryRow(ctx, &cnt, q, args...); err != nil {
-			r.log.Errorf("Funnel step %d query failed: %v", i, err)
-			return nil, ubaV1.ErrorInternalServerError("funnel query failed")
-		}
+		cnt := counts[i]
 		step := &ubaV1.FunnelStep{StepIndex: uint32(i + 1), EventName: name, Count: cnt}
 		if i == 0 {
 			step.ConversionRate = 1
@@ -389,6 +430,7 @@ func (r *AnalyticsRepo) Retention(ctx context.Context, req *ubaV1.RetentionReque
 	cohorts := make([]*ubaV1.RetentionCohort, 0, len(crows))
 	for _, cr := range crows {
 		cohortDate := cr.D
+		cohortEnd := cohortDate.AddDate(0, 0, 1)
 		c := &ubaV1.RetentionCohort{
 			CohortDate: cohortDate.UnixMilli(),
 			Size:       cr.S,
@@ -398,8 +440,9 @@ func (r *AnalyticsRepo) Retention(ctx context.Context, req *ubaV1.RetentionReque
 			dayStart := cohortDate.AddDate(0, 0, int(off))
 			dayEnd := dayStart.AddDate(0, 0, 1)
 			q := `SELECT count(DISTINCT user_id) AS cnt FROM events_fact FINAL
-			      WHERE event_ts >= ? AND event_ts < ?`
-			args := []any{dayStart.UnixMilli(), dayEnd.UnixMilli()}
+			      WHERE event_ts >= ? AND event_ts < ?
+			        AND user_id IN (SELECT DISTINCT user_id FROM events_fact FINAL WHERE event_ts >= ? AND event_ts < ?)`
+			args := []any{dayStart.UnixMilli(), dayEnd.UnixMilli(), cohortDate.UnixMilli(), cohortEnd.UnixMilli()}
 			if ev := req.GetEventName(); req.GetRetentionType() == "EVENT" && ev != "" {
 				q += " AND event_name = ?"
 				args = append(args, ev)
@@ -408,6 +451,10 @@ func (r *AnalyticsRepo) Retention(ctx context.Context, req *ubaV1.RetentionReque
 			var cnt int64
 			if err := r.db.QueryRow(ctx, &cnt, q, args...); err != nil {
 				continue
+			}
+			// 以完整自然日的 +0d 去重人数作为同期群规模，避免被请求端 mid-day endMs 截断。
+			if off == 0 {
+				c.Size = cnt
 			}
 			cell := &ubaV1.RetentionCell{OffsetDays: uint32(off), Count: cnt}
 			if c.Size > 0 {

@@ -7,9 +7,21 @@ import { Page } from '@vben/common-ui';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { fetchListObjectDims, PaginationQuery } from '#/api';
 import { $t } from '#/locales';
+const rarityColorMap: Record<string, string> = {
+  common: 'default',
+  epic: 'purple',
+  legendary: 'gold',
+  rare: 'blue',
+};
+
+const statusColorMap: Record<string, string> = {
+  active: 'success',
+  inactive: 'default',
+};
+
 const formOptions = {
   collapsed: false,
-  showCollapseButton: true,
+  showCollapseButton: false,
   submitOnEnter: true,
   schema: [
     {
@@ -22,21 +34,32 @@ const formOptions = {
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'objectType',
       label: $t('page.object.objectType'),
       componentProps: {
-        placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+        options: [
+          { label: 'game_item', value: 'game_item' },
+          { label: 'product', value: 'product' },
+          { label: 'content', value: 'content' },
+          { label: 'tool', value: 'tool' },
+        ],
+        placeholder: $t('ui.placeholder.select'),
+        showSearch: true,
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'status',
       label: $t('page.object.status'),
       componentProps: {
-        placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+        options: [
+          { label: 'active', value: 'active' },
+          { label: 'inactive', value: 'inactive' },
+        ],
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -97,8 +120,18 @@ const gridOptions: VxeGridProps<ObjectDim> = {
     },
     { title: $t('page.object.price'), field: 'price', minWidth: 100 },
     { title: $t('page.object.currency'), field: 'currency', minWidth: 100 },
-    { title: $t('page.object.rarity'), field: 'rarity', minWidth: 100 },
-    { title: $t('page.object.status'), field: 'status', minWidth: 100 },
+    {
+      title: $t('page.object.rarity'),
+      field: 'rarity',
+      minWidth: 100,
+      slots: { default: 'rarity' },
+    },
+    {
+      title: $t('page.object.status'),
+      field: 'status',
+      minWidth: 100,
+      slots: { default: 'status' },
+    },
     {
       title: $t('page.object.validFrom'),
       field: 'validFrom',
@@ -131,7 +164,18 @@ const [Grid] = useVbenVxeGrid({
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.object.objects')" />
+    <Grid :table-title="$t('menu.object.objects')">
+      <template #rarity="{ row }">
+        <a-tag :color="rarityColorMap[row.rarity] || 'default'">
+          {{ row.rarity || '-' }}
+        </a-tag>
+      </template>
+      <template #status="{ row }">
+        <a-tag :color="statusColorMap[row.status] || 'default'">
+          {{ row.status || '-' }}
+        </a-tag>
+      </template>
+    </Grid>
   </Page>
 </template>
 

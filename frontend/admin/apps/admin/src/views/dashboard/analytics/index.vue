@@ -19,6 +19,8 @@ import {
   Users,
 } from 'lucide-vue-next';
 
+import { $t } from '#/locales';
+
 import {
   fetchActiveUsers,
   fetchEventTrend,
@@ -36,11 +38,11 @@ defineOptions({ name: 'Analytics' });
 
 const router = useRouter();
 
-const rangeOptions = [
-  { label: '近 7 天', value: 7 },
-  { label: '近 14 天', value: 14 },
-  { label: '近 30 天', value: 30 },
-];
+const rangeOptions = computed(() => [
+  { label: $t('page.analytics.lastNRange', { days: 7 }), value: 7 },
+  { label: $t('page.analytics.lastNRange', { days: 14 }), value: 14 },
+  { label: $t('page.analytics.lastNRange', { days: 30 }), value: 30 },
+]);
 const selectedDays = ref<number>(7);
 const activeTab = ref<'active' | 'trends'>('trends');
 const loading = ref(false);
@@ -74,47 +76,47 @@ function formatNum(n: number): string {
 const kpiCards = computed(() => [
   {
     key: 'dau',
-    title: '活跃用户 (DAU)',
+    title: $t('page.analytics.kpiDau'),
     value: formatNum(latestDau.value),
-    subLabel: '近 30 天 MAU',
+    subLabel: $t('page.analytics.kpiMauSub'),
     subValue: formatNum(latestMau.value),
     icon: Users,
     iconBg: 'bg-blue-500/10 text-blue-500 dark:bg-blue-500/15 dark:text-blue-400',
   },
   {
     key: 'events',
-    title: '事件上报量',
+    title: $t('page.analytics.kpiEvents'),
     value: formatNum(totalEvents.value),
-    subLabel: '最新周期桶',
+    subLabel: $t('page.analytics.kpiLatestBucket'),
     subValue: formatNum(todayEvents.value),
     icon: Activity,
     iconBg: 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
   },
   {
     key: 'platforms',
-    title: '覆盖平台数',
+    title: $t('page.analytics.kpiPlatforms'),
     value: formatNum(platformCount.value),
-    subLabel: '去重活跃用户',
+    subLabel: $t('page.analytics.kpiUniqueUsers'),
     subValue: formatNum(platformTotal.value),
     icon: Layers,
     iconBg: 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
   },
   {
     key: 'channels',
-    title: '获客渠道数',
+    title: $t('page.analytics.kpiChannels'),
     value: formatNum(channelCount.value),
-    subLabel: '渠道事件总数',
+    subLabel: $t('page.analytics.kpiChannelEvents'),
     subValue: formatNum(channelTotal.value),
     icon: Compass,
     iconBg: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
   },
 ]);
 
-const quickLinks = [
-  { label: '漏斗分析', path: '/data-analysis/funnel', icon: Filter },
-  { label: '留存分析', path: '/data-analysis/retention', icon: Repeat },
-  { label: 'AI 智能问数', path: '/ai/query', icon: Sparkles },
-];
+const quickLinks = computed(() => [
+  { label: $t('page.analytics.quickFunnel'), path: '/data-analysis/funnel', icon: Filter },
+  { label: $t('page.analytics.quickRetention'), path: '/data-analysis/retention', icon: Repeat },
+  { label: $t('page.analytics.quickAiQuery'), path: '/ai/query', icon: Sparkles },
+]);
 
 async function loadDashboard() {
   loading.value = true;
@@ -200,10 +202,10 @@ onMounted(() => {
       <div class="flex flex-wrap items-center gap-3">
         <div>
           <h1 class="text-foreground text-base font-semibold leading-tight">
-            数据概览
+            {{ $t('page.analytics.overviewTitle') }}
           </h1>
           <p class="text-muted-foreground mt-0.5 text-xs">
-            实时汇总活跃用户、事件上报、平台与渠道分布
+            {{ $t('page.analytics.overviewSubtitle') }}
           </p>
         </div>
         <div class="hidden h-6 w-px bg-border sm:block"></div>
@@ -247,7 +249,7 @@ onMounted(() => {
           @click="loadDashboard"
         >
           <RefreshCw class="size-3.5" :class="{ 'animate-spin': loading }" />
-          <span>刷新</span>
+          <span>{{ $t('page.analytics.refresh') }}</span>
         </button>
       </div>
     </div>
@@ -303,7 +305,7 @@ onMounted(() => {
               "
               @click="activeTab = 'trends'"
             >
-              事件上报趋势
+              {{ $t('page.analytics.trendTabEvents') }}
             </button>
             <button
               type="button"
@@ -315,12 +317,12 @@ onMounted(() => {
               "
               @click="activeTab = 'active'"
             >
-              活跃用户 (DAU / WAU / MAU)
+              {{ $t('page.analytics.trendTabActive') }}
             </button>
           </div>
         </div>
         <span class="text-muted-foreground text-xs">
-          统计范围：近 {{ selectedDays }} 天
+          {{ $t('page.analytics.statRangeLabel', { days: selectedDays }) }}
         </span>
       </div>
       <div class="h-[300px]">
@@ -333,8 +335,8 @@ onMounted(() => {
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div class="rounded-xl border border-border bg-card p-5">
         <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-foreground text-sm font-semibold">Top 事件排行</h2>
-          <span class="text-muted-foreground text-xs">按触发次数</span>
+          <h2 class="text-foreground text-sm font-semibold">{{ $t('page.analytics.topEventsRanking') }}</h2>
+          <span class="text-muted-foreground text-xs">{{ $t('page.analytics.byTriggerCount') }}</span>
         </div>
         <div class="h-[260px]">
           <AnalyticsTrendBar :data="topEventsResp" />
@@ -343,8 +345,8 @@ onMounted(() => {
 
       <div class="rounded-xl border border-border bg-card p-5">
         <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-foreground text-sm font-semibold">平台分布</h2>
-          <span class="text-muted-foreground text-xs">按活跃用户</span>
+          <h2 class="text-foreground text-sm font-semibold">{{ $t('page.analytics.platformDistribution') }}</h2>
+          <span class="text-muted-foreground text-xs">{{ $t('page.analytics.byActiveUsers') }}</span>
         </div>
         <div class="h-[260px]">
           <AnalyticsPlatformPie :data="platformResp" />
@@ -353,8 +355,8 @@ onMounted(() => {
 
       <div class="rounded-xl border border-border bg-card p-5">
         <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-foreground text-sm font-semibold">获客渠道</h2>
-          <span class="text-muted-foreground text-xs">按事件数量</span>
+          <h2 class="text-foreground text-sm font-semibold">{{ $t('page.analytics.acquisitionChannels') }}</h2>
+          <span class="text-muted-foreground text-xs">{{ $t('page.analytics.byEventCount') }}</span>
         </div>
         <div class="h-[260px]">
           <AnalyticsChannelPie :data="channelResp" />

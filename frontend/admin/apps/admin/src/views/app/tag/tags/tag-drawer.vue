@@ -101,9 +101,11 @@ const [BaseForm, baseFormApi] = useVbenForm({
       label: $t('page.tagDefinition.refreshIntervalSeconds'),
       rules: 'required',
       componentProps: {
+        addonAfter: 's',
         class: 'w-full',
+        min: 0,
+        precision: 0,
         placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
       },
     },
   ],
@@ -150,14 +152,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
       data.value = drawerApi.getData<Record<string, any>>();
-
-      // 为表单赋值
-      baseFormApi.setValues(data.value?.row);
-
+      baseFormApi.updateSchema([
+        { fieldName: 'category', componentProps: { options: tagCategoryDict() } },
+        { fieldName: 'tagType', componentProps: { options: tagTypeDict() } },
+      ]);
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        await baseFormApi.setValues(data.value?.row);
+      }
       setLoading(false);
     }
   },

@@ -158,9 +158,14 @@ function menuItems() {
     </template>
   </template>
   <a-dropdown v-if="overflow.length > 0">
-    <a-button type="link" size="small" @click.prevent>
-      {{ $t('ui.button.more') }}
-      <LucideChevronDown class="ml-1 size-4" />
+    <a-button
+      :aria-label="$t('ui.button.more')"
+      :title="$t('ui.button.more')"
+      size="small"
+      type="link"
+      @click.prevent
+    >
+      <LucideChevronDown class="size-4" />
     </a-button>
     <template #overlay>
       <a-menu :items="menuItems()" />

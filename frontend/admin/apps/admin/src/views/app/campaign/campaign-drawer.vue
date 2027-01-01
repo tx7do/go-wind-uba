@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -8,6 +8,7 @@ import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import {
+  fetchListApplications,
   fetchListSegments,
   PaginationQuery,
   useCreateCampaign,
@@ -19,6 +20,7 @@ const { mutateAsync: updateCampaign } = useUpdateCampaign();
 
 const data = ref();
 const segmentOptions = ref<{ label: string; value: number }[]>([]);
+const appOptions = ref<{ label: string; value: number }[]>([]);
 
 const getTitle = computed(() =>
   data.value?.create
@@ -27,6 +29,9 @@ const getTitle = computed(() =>
 );
 
 const [BaseForm, baseFormApi] = useVbenForm({
+  commonConfig: {
+    labelWidth: 120,
+  },
   showDefaultActions: false,
   schema: [
     {
@@ -49,14 +54,16 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'InputNumber',
+      component: 'Select',
       fieldName: 'appId',
       label: $t('page.campaign.appId'),
       componentProps: {
-        placeholder: $t('page.campaign.appIdPlaceholder'),
+        allowClear: true,
         class: 'w-full',
-        min: 0,
-        precision: 0,
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('page.campaign.appIdPlaceholder'),
+        showSearch: true,
       },
     },
     {
@@ -66,7 +73,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       rules: 'required',
       componentProps: {
         class: 'w-full',
-        options: segmentOptions,
+        options: [],
         placeholder: $t('ui.placeholder.select'),
         showSearch: true,
         optionFilterProp: 'label',
@@ -131,6 +138,26 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
+watch(
+  segmentOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'segmentId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
+watch(
+  appOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'appId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onCancel() {
     drawerApi.close();
@@ -154,7 +181,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (values.sendMode !== 'CAMPAIGN_SEND_MODE_SCHEDULED') {
       delete payload.scheduledAt;
     }
-    payload.status = data.value?.create ? 'DRAFT' : values.status;
+    if (data.value?.create) {
+      delete payload.status;
+    } else if (data.value?.row?.status) {
+      payload.status = data.value.row.status;
+    }
 
     try {
       await (data.value?.create
@@ -178,28 +209,45 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      const row = { ...(data.value?.row || {}) };
-      // scheduledAt: RFC3339 字符串 → dayjs 由 DatePicker 接收
-      baseFormApi.setValues(row);
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        const row = { ...(data.value?.row || {}) };
+        if (row.segmentId !== undefined) row.segmentId = Number(row.segmentId);
+        if (row.appId !== undefined) row.appId = Number(row.appId);
+        await baseFormApi.setValues(row);
+      }
       setLoading(false);
 
-      // 拉分群选项（不分页全量，数量有限）
       fetchListSegments(
-        new PaginationQuery({
-          paging: { page: 1, pageSize: 200 },
-        }),
+        new PaginationQuery({ paging: { page: 1, pageSize: 200 } }),
       )
         .then((resp) => {
           segmentOptions.value = (resp.items || []).map((seg: any) => ({
             label: seg.name,
-            value: seg.id,
+            value: Number(seg.id),
           }));
         })
         .catch(() => {
           segmentOptions.value = [];
+        });
+
+      fetchListApplications(
+        new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+      )
+        .then((resp) => {
+          appOptions.value = (resp.items || [])
+            .filter((a: any) => a.id !== undefined)
+            .map((a: any) => ({
+              label: a.name ? `${a.name} (#${a.id})` : `#${a.id}`,
+              value: Number(a.id),
+            }));
+        })
+        .catch(() => {
+          appOptions.value = [];
         });
     }
   },

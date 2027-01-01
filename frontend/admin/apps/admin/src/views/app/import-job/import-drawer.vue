@@ -1,18 +1,41 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { notification } from 'ant-design-vue';
+import { notification, Upload } from 'ant-design-vue';
+import { Upload as UploadIcon } from 'lucide-vue-next';
 
 import { useVbenForm } from '#/adapter/form';
-import { useCreateImportJob } from '#/api';
+import {
+  fetchListApplications,
+  PaginationQuery,
+  useCreateImportJob,
+} from '#/api';
 
 const { mutateAsync: createJob } = useCreateImportJob();
 
 const data = ref();
 const fileContent = ref('');
+const selectedFileName = ref('');
+const appOptions = ref<{ label: string; value: string }[]>([]);
+
+async function loadAppOptions() {
+  try {
+    const resp = await fetchListApplications(
+      new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+    );
+    appOptions.value = (resp?.items ?? [])
+      .filter((a: any) => a.appId)
+      .map((a: any) => ({
+        label: a.name ? `${a.name} (${a.appId})` : a.appId,
+        value: String(a.appId),
+      }));
+  } catch {
+    appOptions.value = [];
+  }
+}
 
 const getTitle = computed(() => $t('page.importJob.button.create'));
 
@@ -30,27 +53,39 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'appId',
       label: $t('page.importJob.appId'),
       componentProps: {
-        placeholder: 'demo_app_001',
         allowClear: true,
+        class: 'w-full',
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: 'demo_app_001',
+        showSearch: true,
       },
     },
   ],
 });
 
-function handleFileChange(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
+watch(
+  appOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'appId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
 
+function handleBeforeUpload(file: File) {
+  selectedFileName.value = file.name;
   const reader = new FileReader();
   reader.onload = () => {
     fileContent.value = reader.result as string;
   };
   reader.readAsText(file);
+  return false;
 }
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -100,11 +135,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      baseFormApi.setValues({});
+      void loadAppOptions();
+      await baseFormApi.resetForm();
       fileContent.value = '';
+      selectedFileName.value = '';
       drawerApi.setState({ loading: false });
     }
   },
@@ -118,12 +155,24 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <label class="mb-2 block text-sm font-medium">
         {{ $t('page.importJob.eventsFile') }}
       </label>
-      <input
-        type="file"
-        accept=".json"
-        class="block w-full text-sm file:mr-2 file:rounded file:border-0 file:px-3 file:py-1 file:text-sm file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-        @change="handleFileChange"
-      />
+      <div class="flex flex-wrap items-center gap-3">
+        <Upload
+          :before-upload="handleBeforeUpload"
+          :multiple="false"
+          :show-upload-list="false"
+          accept=".json"
+        >
+          <a-button :icon="h(UploadIcon)">
+            {{ $t('page.importJob.eventsFile') }}
+          </a-button>
+        </Upload>
+        <span
+          v-if="selectedFileName"
+          class="text-foreground font-mono text-xs"
+        >
+          {{ selectedFileName }}
+        </span>
+      </div>
       <p class="text-muted-foreground mt-2 text-xs">
         {{ $t('page.importJob.fileHint') }}
       </p>

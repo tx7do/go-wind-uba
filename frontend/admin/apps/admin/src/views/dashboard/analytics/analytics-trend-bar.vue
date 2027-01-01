@@ -10,6 +10,8 @@ import {
 } from '@vben/plugins/echarts';
 import { usePreferences } from '@vben/preferences';
 
+import { $t } from '#/locales';
+
 interface Props {
   data?: ubaservicev1_GroupByResponse;
 }
@@ -72,7 +74,7 @@ function render() {
           position: 'right',
           show: true,
         },
-        name: '触发次数',
+        name: $t('page.analytics.triggerCount'),
         showBackground: true,
         type: 'bar',
       },
@@ -104,9 +106,9 @@ watch([() => props.data, isDark], () => nextTick(render), { deep: true });
 
 <template>
   <div v-if="hasData" class="h-full w-full">
-    <EchartsUI ref="chartRef" />
+    <EchartsUI ref="chartRef" height="100%" width="100%" />
   </div>
   <div v-else class="flex h-full items-center justify-center">
-    <a-empty description="暂无事件排行" />
+    <a-empty :description="$t('page.analytics.noEventRanking')" />
   </div>
 </template>

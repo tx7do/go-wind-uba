@@ -2,10 +2,12 @@ package data
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/jinzhu/copier"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -60,6 +62,50 @@ func (r *EventSchemaRepo) init() {
 
 	r.mapper.AppendConverters(copierutil.NewTimeStringConverterPair())
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
+	r.mapper.AppendConverters([]copier.TypeConverter{
+		{
+			SrcType: (*string)(nil),
+			DstType: (*ubaV1.EventSchema_Status)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				sp, ok := src.(*string)
+				if !ok || sp == nil || *sp == "" {
+					return (*ubaV1.EventSchema_Status)(nil), nil
+				}
+				upper := strings.ToUpper(strings.TrimSpace(*sp))
+				if v, exists := ubaV1.EventSchema_Status_value[upper]; exists {
+					e := ubaV1.EventSchema_Status(v)
+					return &e, nil
+				}
+				if v, exists := ubaV1.EventSchema_Status_value["EVENT_SCHEMA_STATUS_"+upper]; exists {
+					e := ubaV1.EventSchema_Status(v)
+					return &e, nil
+				}
+				e := ubaV1.EventSchema_EVENT_SCHEMA_STATUS_UNSPECIFIED
+				return &e, nil
+			},
+		},
+		{
+			SrcType: "",
+			DstType: (*ubaV1.EventSchema_Status)(nil),
+			Fn: func(src interface{}) (interface{}, error) {
+				s, ok := src.(string)
+				if !ok || s == "" {
+					return (*ubaV1.EventSchema_Status)(nil), nil
+				}
+				upper := strings.ToUpper(strings.TrimSpace(s))
+				if v, exists := ubaV1.EventSchema_Status_value[upper]; exists {
+					e := ubaV1.EventSchema_Status(v)
+					return &e, nil
+				}
+				if v, exists := ubaV1.EventSchema_Status_value["EVENT_SCHEMA_STATUS_"+upper]; exists {
+					e := ubaV1.EventSchema_Status(v)
+					return &e, nil
+				}
+				e := ubaV1.EventSchema_EVENT_SCHEMA_STATUS_UNSPECIFIED
+				return &e, nil
+			},
+		},
+	})
 }
 
 func (r *EventSchemaRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (*ubaV1.CountEventSchemaResponse, error) {

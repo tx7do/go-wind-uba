@@ -37,7 +37,7 @@ const system: RouteRecordRaw[] = [
             name: 'OrgUnitManagement',
             meta: {
               order: 1,
-              icon: 'lucide:layers',
+              icon: 'lucide:network',
               title: $t('menu.opm.orgUnit'),
               authority: AUTH,
             },
@@ -154,7 +154,7 @@ const system: RouteRecordRaw[] = [
             name: 'InternalMessageCategoryManagement',
             meta: {
               order: 2,
-              icon: 'lucide:calendar-check',
+              icon: 'lucide:folder-tree',
               title: $t('menu.internalMessage.internalMessageCategory'),
               authority: ['sys:platform_admin'],
             },
@@ -201,7 +201,7 @@ const system: RouteRecordRaw[] = [
             path: 'operation-audit-logs',
             name: 'OperationAuditLog',
             meta: {
-              icon: 'lucide:shield-ellipsis',
+              icon: 'lucide:file-pen-line',
               title: $t('menu.log.operationAuditLog'),
               authority: AUTH,
             },
@@ -212,7 +212,7 @@ const system: RouteRecordRaw[] = [
             path: 'data-access-audit-logs',
             name: 'DataAccessAuditLog',
             meta: {
-              icon: 'lucide:shield-check',
+              icon: 'lucide:database-search',
               title: $t('menu.log.dataAccessAuditLog'),
               authority: AUTH,
             },
@@ -223,7 +223,7 @@ const system: RouteRecordRaw[] = [
             path: 'permission-audit-logs',
             name: 'PermissionAuditLog',
             meta: {
-              icon: 'lucide:shield-alert',
+              icon: 'lucide:key-round',
               title: $t('menu.log.permissionAuditLog'),
               authority: AUTH,
             },

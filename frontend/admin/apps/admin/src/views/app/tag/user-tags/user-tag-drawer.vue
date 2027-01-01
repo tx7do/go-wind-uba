@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -7,10 +7,33 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { useCreateUserTag, userTagSourceDict, useUpdateUserTag } from '#/api';
+import {
+  fetchListTagDefinitions,
+  PaginationQuery,
+  useCreateUserTag,
+  userTagSourceDict,
+  useUpdateUserTag,
+} from '#/api';
 
 const { mutateAsync: createUserTag } = useCreateUserTag();
 const { mutateAsync: updateUserTag } = useUpdateUserTag();
+const tagOptions = ref<{ label: string; value: number }[]>([]);
+
+async function loadTagOptions() {
+  try {
+    const resp = await fetchListTagDefinitions(
+      new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+    );
+    tagOptions.value = (resp?.items ?? [])
+      .filter((t: any) => t.id !== undefined)
+      .map((t: any) => ({
+        label: t.name ? `${t.name} (${t.code})` : `${t.code} (#${t.id})`,
+        value: Number(t.id),
+      }));
+  } catch {
+    tagOptions.value = [];
+  }
+}
 
 const data = ref();
 
@@ -36,13 +59,17 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'tagId',
       label: $t('page.userTag.tagId'),
-      rules: 'required',
+      rules: 'selectRequired',
       componentProps: {
-        placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+        class: 'w-full',
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('ui.placeholder.select'),
+        showSearch: true,
       },
     },
     {
@@ -96,6 +123,16 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
+watch(
+  tagOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'tagId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
 const [Drawer, drawerApi] = useVbenDrawer({
   onCancel() {
     drawerApi.close();
@@ -137,14 +174,20 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
       data.value = drawerApi.getData<Record<string, any>>();
-
-      // 为表单赋值
-      baseFormApi.setValues(data.value?.row);
-
+      void loadTagOptions();
+      baseFormApi.updateSchema([
+        { fieldName: 'source', componentProps: { options: userTagSourceDict() } },
+      ]);
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        const row = { ...(data.value?.row || {}) };
+        if (row.tagId !== undefined) row.tagId = Number(row.tagId);
+        await baseFormApi.setValues(row);
+      }
       setLoading(false);
     }
   },

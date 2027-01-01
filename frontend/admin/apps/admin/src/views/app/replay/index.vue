@@ -25,6 +25,32 @@ async function handleDelete(sessionId: string) {
   gridApi.reload();
 }
 
+const formOptions = {
+  collapsed: false,
+  showCollapseButton: false,
+  submitOnEnter: true,
+  schema: [
+    {
+      component: 'Input',
+      fieldName: 'sessionId',
+      label: $t('page.replay.sessionId'),
+      componentProps: {
+        allowClear: true,
+        placeholder: $t('ui.placeholder.input'),
+      },
+    },
+    {
+      component: 'Input',
+      fieldName: 'userId',
+      label: $t('page.replay.userId'),
+      componentProps: {
+        allowClear: true,
+        placeholder: $t('ui.placeholder.input'),
+      },
+    },
+  ],
+};
+
 const gridOptions: VxeGridProps<ReplaySession> = {
   height: 'auto',
   stripe: true,
@@ -108,7 +134,7 @@ const gridOptions: VxeGridProps<ReplaySession> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 140,
+      minWidth: 170,
     },
   ],
 };
@@ -116,6 +142,7 @@ const gridOptions: VxeGridProps<ReplaySession> = {
 const gridEvents: VxeGridListeners<ReplaySession> = {};
 
 const [Grid, gridApi] = useVbenVxeGrid({
+  formOptions,
   gridOptions,
   gridEvents,
 });
@@ -139,17 +166,21 @@ function handlePlay(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideMonitorPlay)"
-          :title="$t('page.replay.play')"
           @click.stop="handlePlay(row)"
-        />
+        >
+          {{ $t('page.replay.play') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
           :title="$t('page.replay.deleteConfirm')"
           @confirm="handleDelete(row.sessionId)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

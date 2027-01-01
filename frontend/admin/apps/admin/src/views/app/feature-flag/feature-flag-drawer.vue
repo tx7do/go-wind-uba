@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -7,10 +7,35 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { useCreateFeatureFlag, useUpdateFeatureFlag } from '#/api';
+import {
+  fetchListApplications,
+  PaginationQuery,
+  useCreateFeatureFlag,
+  useUpdateFeatureFlag,
+} from '#/api';
+
+import { useEventOptions } from '../data-analysis/components/use-event-options';
 
 const { mutateAsync: createFlag } = useCreateFeatureFlag();
 const { mutateAsync: updateFlag } = useUpdateFeatureFlag();
+const { eventOptions, refreshEventOptions } = useEventOptions();
+const appOptions = ref<{ label: string; value: number }[]>([]);
+
+async function loadAppOptions() {
+  try {
+    const resp = await fetchListApplications(
+      new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
+    );
+    appOptions.value = (resp?.items ?? [])
+      .filter((a: any) => a.id !== undefined)
+      .map((a: any) => ({
+        label: a.name ? `${a.name} (#${a.id})` : `#${a.id}`,
+        value: Number(a.id),
+      }));
+  } catch {
+    appOptions.value = [];
+  }
+}
 
 const data = ref();
 
@@ -81,14 +106,16 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'InputNumber',
+      component: 'Select',
       fieldName: 'appId',
       label: $t('page.featureFlag.appId'),
       componentProps: {
-        placeholder: $t('page.featureFlag.appIdPlaceholder'),
+        allowClear: true,
         class: 'w-full',
-        min: 0,
-        precision: 0,
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: $t('page.featureFlag.appIdPlaceholder'),
+        showSearch: true,
       },
     },
     {
@@ -106,13 +133,17 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      component: 'Input',
+      component: 'Select',
       fieldName: 'goalEventName',
       label: $t('page.featureFlag.goalEventName'),
       help: $t('page.featureFlag.goalEventHelp'),
       componentProps: {
-        placeholder: 'pay_success',
         allowClear: true,
+        class: 'w-full',
+        optionFilterProp: 'label',
+        options: [],
+        placeholder: 'pay_success',
+        showSearch: true,
       },
     },
     {
@@ -123,6 +154,26 @@ const [BaseForm, baseFormApi] = useVbenForm({
     },
   ],
 });
+
+watch(
+  eventOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'goalEventName', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
+
+watch(
+  appOptions,
+  (opts) => {
+    baseFormApi.updateSchema([
+      { fieldName: 'appId', componentProps: { options: opts } },
+    ]);
+  },
+  { immediate: true },
+);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   onCancel() {
@@ -193,10 +244,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 
-  onOpenChange(isOpen) {
+  async onOpenChange(isOpen) {
     if (isOpen) {
       data.value = drawerApi.getData<Record<string, any>>();
-      baseFormApi.setValues(data.value?.row);
+      void refreshEventOptions();
+      void loadAppOptions();
+      if (data.value?.create) {
+        await baseFormApi.resetForm();
+      } else {
+        const row = { ...(data.value?.row || {}) };
+        if (row.appId !== undefined) row.appId = Number(row.appId);
+        await baseFormApi.setValues(row);
+      }
 
       const existing = data.value?.row?.variants;
       variants.value =
@@ -227,9 +286,9 @@ function setLoading(loading: boolean) {
         <span class="text-sm font-medium">
           {{ $t('page.featureFlag.variants') }}
         </span>
-        <span class="text-muted-foreground text-xs">
+        <span class="text-muted-foreground text-xs tabular-nums">
           {{ $t('page.featureFlag.weightTotal') }}:
-          {{ Math.round((weightTotal / 10) * 10) / 10 }}‰
+          {{ Math.round((weightTotal / 10) * 10) / 10 }}% ({{ weightTotal }}‰)
         </span>
       </div>
 

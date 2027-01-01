@@ -11,6 +11,7 @@ import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
+  enableBoolList,
   enableBoolToColor,
   enableBoolToName,
   fetchListAlertRules,
@@ -22,6 +23,14 @@ import { $t } from '#/locales';
 import AlertRuleDrawer from './alert-rule-drawer.vue';
 
 const { mutateAsync: deleteAlertRule } = useDeleteAlertRule();
+
+function normAggregator(v?: string): string {
+  return (v || '').replace(/^ALERT_AGGREGATOR_/, '');
+}
+
+function normComparison(v?: string): string {
+  return (v || '').replace(/^ALERT_COMPARISON_/, '');
+}
 
 const aggregatorText: Record<string, string> = {
   COUNT: 'page.alertRule.aggregator.count',
@@ -43,7 +52,7 @@ const comparisonSymbol: Record<string, string> = {
 };
 
 const formOptions = {
-  collapsed: false,
+  collapsed: true,
   showCollapseButton: true,
   submitOnEnter: true,
   schema: [
@@ -63,6 +72,29 @@ const formOptions = {
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
         allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'aggregator',
+      label: $t('page.alertRule.aggregator.label'),
+      componentProps: {
+        allowClear: true,
+        options: Object.entries(aggregatorText).map(([value, key]) => ({
+          label: $t(key),
+          value,
+        })),
+        placeholder: $t('ui.placeholder.select'),
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'enabled',
+      label: $t('page.alertRule.enabled'),
+      componentProps: {
+        allowClear: true,
+        options: enableBoolList.value,
+        placeholder: $t('ui.placeholder.select'),
       },
     },
   ],
@@ -119,15 +151,17 @@ const gridOptions: VxeGridProps<AlertRule> = {
       title: $t('page.alertRule.aggregator.label'),
       field: 'aggregator',
       minWidth: 110,
-      formatter: ({ cellValue }) =>
-        aggregatorText[cellValue] ? $t(aggregatorText[cellValue]) : cellValue,
+      formatter: ({ cellValue }) => {
+        const k = normAggregator(cellValue);
+        return aggregatorText[k] ? $t(aggregatorText[k]) : cellValue;
+      },
     },
     {
       title: $t('page.alertRule.rule'),
       field: 'threshold',
       minWidth: 140,
       formatter: ({ row }) =>
-        `${comparisonSymbol[row.comparison as string] || '>'} ${row.threshold}`,
+        `${comparisonSymbol[normComparison(row.comparison as string)] || '>'} ${row.threshold}`,
     },
     {
       title: $t('page.alertRule.windowMinutes'),
@@ -164,7 +198,7 @@ const gridOptions: VxeGridProps<AlertRule> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      minWidth: 120,
+      minWidth: 160,
     },
   ],
 };
@@ -239,9 +273,12 @@ async function handleDelete(row: any) {
       <template #action="{ row }">
         <a-button
           type="link"
+          size="small"
           :icon="h(LucideFilePenLine)"
           @click.stop="handleEdit(row)"
-        />
+        >
+          {{ $t('common.edit') }}
+        </a-button>
         <a-popconfirm
           :cancel-text="$t('ui.button.cancel')"
           :ok-text="$t('ui.button.ok')"
@@ -252,7 +289,9 @@ async function handleDelete(row: any) {
           "
           @confirm="handleDelete(row)"
         >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
+          <a-button danger size="small" type="link" :icon="h(LucideTrash2)">
+            {{ $t('common.delete') }}
+          </a-button>
         </a-popconfirm>
       </template>
     </Grid>

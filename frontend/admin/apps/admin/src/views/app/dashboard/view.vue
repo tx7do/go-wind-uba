@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next';
 
 import { useGetDashboard } from '#/api';
+import { $t } from '#/locales';
 
 import DashboardWidget from './dashboard-widget.vue';
 import WidgetDrawer from './widget-drawer.vue';
@@ -42,7 +43,9 @@ const widgets = computed(
   () => (dashboard.value?.widgets || []) as DashboardWidgetType[],
 );
 
-const title = computed(() => dashboard.value?.name || '看板视图');
+const title = computed(
+  () => dashboard.value?.name || $t('page.dashboard.defaultViewTitle'),
+);
 
 watch(dashboardId, () => refetch());
 
@@ -98,8 +101,8 @@ async function toggleFullscreen() {
           <button
             type="button"
             class="uba-bi-studio__icon-btn"
-            title="返回看板列表"
-            @click="router.push('/dashboard')"
+            :title="$t('page.dashboard.backToList')"
+            @click="router.push('/custom-dashboards')"
           >
             <ArrowLeft class="size-4" />
           </button>
@@ -107,7 +110,7 @@ async function toggleFullscreen() {
           <LayoutGrid class="text-primary size-4 shrink-0" />
           <h1 class="uba-bi-studio__title truncate">{{ title }}</h1>
           <span class="uba-bi-studio__badge">
-            {{ widgets.length }} 个组件
+            {{ $t('page.dashboard.widgetCountBadge', { count: widgets.length }) }}
           </span>
         </div>
 
@@ -119,12 +122,16 @@ async function toggleFullscreen() {
             @click="handleRefresh"
           >
             <RefreshCw class="size-3.5" :class="{ 'animate-spin': refreshing }" />
-            <span>刷新</span>
+            <span>{{ $t('page.dashboard.refresh') }}</span>
           </button>
           <button
             type="button"
             class="uba-bi-studio__icon-btn"
-            :title="isFullscreen ? '退出全屏' : '全屏展示'"
+            :title="
+              isFullscreen
+                ? $t('page.dashboard.exitFullscreen')
+                : $t('page.dashboard.fullscreen')
+            "
             @click="toggleFullscreen"
           >
             <Minimize2 v-if="isFullscreen" class="size-4" />
